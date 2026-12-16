@@ -46,7 +46,7 @@ Hız ile derinlik şöyle dengelenir: ana akış çekirdeği eksiksiz anlatır; 
 
 ## 4. Sayfayı yaz
 
-`sablon.html` dosyasını (bu klasörde) `dersler/<id>/index.html` olarak kopyala ve doldur. Örnek ders: `dersler/m0-01-git-temelleri-ve-dallar/`.
+`sablon.html` dosyasını (bu klasörde) `dersler/<id>/index.html`, `sablon-veri.js` dosyasını `dersler/<id>/veri.js` olarak kopyala ve doldur. Ölçütler, ısınma, test ve kartlar `veri.js` içinde durur; haftalık tekrar sayfası (`tekrar.html`) ve toplu Anki dosyası bütün derslerin `veri.js` dosyalarını okur. Örnek ders: `dersler/m0-01-git-temelleri-ve-dallar/`.
 
 - **Başlık** konunun adı değil, dersin ana fikri olsun ("Dal bir işaretçidir").
 - **Üstte çalışan bir şekil ya da model** olsun: konu nasıl işliyorsa onu gösteren, mümkünse kullanıcının oynayabildiği bir şey (HashMap kovaları, thread zaman çizelgesi, B-tree araması, transaction'ların iç içe geçişi). Git konularında hazır `assets/git-grafik.js` var. Etkileşim konuya bir şey katmıyorsa düz SVG yeter.
@@ -58,7 +58,7 @@ Hız ile derinlik şöyle dengelenir: ana akış çekirdeği eksiksiz anlatır; 
 - **Orijinalden oku:** ★★ konularda kaynağın en değerli 5–10 dakikalık bölümünü seç ve bağlantısını ver. ★★ yoksa bu kutuyu çıkar.
 - **Isınma:** ilk ders dışında her derste 4–6 soru, `isinma` dizisinde. Önce `tekrar.py` çıktısındaki kırmızılar ve tekrarı gelenler; kalan yerin yaklaşık yarısı önceki bir iki dersten, yarısı en az bir hafta önceki derslerden. Takvim yoksa yalnızca son kuralı uygula. Eski testin sorusunu kopyalama: aynı kavramı yeni bir durumla sor, ezberlenen şıkkı tanımak yetmesin. Her sorunun beşinci öğesi kaynak dersin id'si. Ders sayfalarındaki `DERS({...})` verisinden ve `dersler.js`'ten hangi derste ne işlendiğini bul.
 - **Test:** 8–12 soru. Tanım değil, durum ve neden-sonuç sor. Şıklar ekranda karıştırılır, ama uzunluk yine ipucu verir: çeldiriciler doğru şık kadar uzun ve makul olsun (`kontrol.py` doğru şıkkın en uzun olduğu oran %40'ı geçerse hata verir).
-- **Anki:** 5–8 kart, neden-sonuç sorusu.
+- **Anki:** 5–8 kart, neden-sonuç sorusu. Kartın sırası Anki'deki kimliğidir (`<id>#k<sıra>`): yayımlanmış bir derse kart eklersen sona ekle, sırayı değiştirme ve kart silme; yoksa kullanıcının Anki'sindeki geçmiş yanlış karta bağlanır. Kartlar haftalık tekrar sayfasında açık uçlu soru olarak da sorulur, o yüzden ön yüz tek başına anlaşılır olsun.
 - **Ölçütler:** modülün bu derste işlenen çıkış ölçütleri, gerekirse daha küçük parçalara bölünmüş.
 - Kaynakta yazan ile kendi eklediğini ayır. Kaynakta hata bulursan düzelt ve belirt.
 - Formül gerekiyorsa şablondaki KaTeX satırlarını aç.

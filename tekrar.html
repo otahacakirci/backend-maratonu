@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Haftalık tekrar</title>
+<meta name="description" content="Bütün derslerden karışık sorular ve açık uçlu kart tekrarı.">
+<link rel="stylesheet" href="assets/ders.css">
+<style>
+.ayar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:18px 0}.ayar label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--mut)}
+.ayar select{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border:0;border-radius:980px;background:var(--c2);color:var(--ink)}
+.acik{background:var(--c);border-radius:22px;padding:24px 26px;margin:16px 0}.acik>p:first-child{font-weight:600;font-size:19px;line-height:1.4;letter-spacing:-.015em}.acik .arka{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}.acik .bar{margin:12px 0 0}.acik button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.kaynak-ders{font-size:15px}
+@media(max-width:640px){.acik{padding:18px;border-radius:18px}}
+</style></head><body>
+<header><div class="w">
+<a class="geri" href="index.html">Bütün dersler</a>
+<h1>Haftalık tekrar</h1>
+<p class="lead">Bütün derslerden karışık sorular. Konular iç içe geldiği için hangi bilginin hangi durumda gerektiğini seçmek zorunda kalırsın; tek tek ders testlerinden daha zor ama daha kalıcıdır.</p>
+<div class="sure"><span><b>20–40 dk</b></span><span>Önce yanlış yaptıkların ve hiç görmediklerin gelir</span></div>
+</div></header>
+<nav><div><a href="#karisik">Karışık test</a><a href="#acik">Açık sorular</a><a href="#sonuc">Sonuç</a></div></nav>
+<main>
+<section id="karisik" style="padding-top:40px"><div class="w"><h2>Karışık test</h2>
+<p class="lead">Notlara ve derslere bakmadan cevapla.</p>
+<div class="ayar"><label>Kapsam <select id="kapsam"><option value="">Bütün dersler</option></select></label><label>Soru <select id="adet"><option>6</option><option selected>10</option><option>15</option><option>20</option></select></label><button class="ana" id="yeni">Yeni karışım</button></div>
+<div id="karisik-alani"></div>
+</div></section>
+
+<section id="acik"><div class="w"><h2>Açık sorular</h2>
+<p class="lead">Kartın önünü oku, cevabını yaz, sonra arkasıyla karşılaştır ve dürüstçe işaretle.</p>
+<div id="acik-alani"></div>
+</div></section>
+
+<section id="sonuc"><div class="w"><h2>Sonuç</h2>
+<div id="sonuc-alani"><p class="mu">Soruları cevapladıkça burası dolar.</p></div>
+<div class="kutu"><b>Bundan sonra</b><p>Yanlış yaptığın konuların ölçütlerini Claude Code'da <code>/tekrar</code> ile sına. Asıl tekrar takvimi orada tutulur; bu sayfa yalnızca karışık pratik içindir ve kaydı bu tarayıcıda kalır.</p></div>
+<div class="bar"><button id="anki-hepsi">Bütün kartları Anki için indir</button></div>
+<p class="mu">Dosya her kartın kimliğini taşır. Daha önce içe aktardığın kartlar çoğalmaz, yalnızca yeniler eklenir.</p>
+</div></section>
+</main>
+<script src="dersler.js"></script>
+<script src="assets/anki.js"></script>
+<script>
+{
+  const el = id => document.getElementById(id), veri = [];
+  const sakla = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+  const karistir = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const GUN = 864e5, kayit = sakla('haftalik') || {};
+  // Öncelik: son seferde yanlış > hiç görülmemiş > bir haftadan eski doğru > yeni doğru
+  const agirlik = k => { const r = kayit[k]; return !r ? 3 : !r.dogru ? 5 : Date.now() - r.zaman > 7 * GUN ? 2 : 0.5; };
+  const sec = (havuz, n) => {
+    const sonuc = [], sayac = {}, sinir = Math.max(2, Math.ceil(n / Math.max(1, new Set(havuz.map(x => x.ders.id)).size)) + 1);
+    let kalan = havuz.map(x => ({ x, w: agirlik(x.k) * (0.5 + Math.random()) })).sort((a, b) => b.w - a.w);
+    for (const tur of [true, false]) for (const { x } of kalan) {
+      if (sonuc.length >= n || sonuc.includes(x)) continue;
+      if (tur && (sayac[x.ders.id] || 0) >= sinir) continue; // tek bir ders soruları doldurmasın
+      sonuc.push(x); sayac[x.ders.id] = (sayac[x.ders.id] || 0) + 1;
+    }
+    return karistir(sonuc);
+  };
+  const link = d => `<a class="kaynak-ders" href="dersler/${d.id}/index.html">${(DERSLER.find(x => x.id === d.id) || {}).ad || d.id}</a>`;
+  let durum;
+
+  const ozet = () => {
+    const t = durum.test.filter(x => x.cevap !== undefined), a = durum.acik.filter(x => x.not !== undefined);
+    if (!t.length && !a.length) return;
+    const yanlis = t.filter(x => !x.dogru).map(x => x.ders).concat(a.filter(x => x.not < 2).map(x => x.ders));
+    const dersler = [...new Map(yanlis.map(d => [d.id, d])).values()];
+    el('sonuc-alani').innerHTML = `<p class="lead">Karışık test: ${t.filter(x => x.dogru).length}/${t.length}. Açık sorular: ${a.filter(x => x.not === 2).length} bildim, ${a.filter(x => x.not === 1).length} kısmen, ${a.filter(x => x.not === 0).length} bilmedim.</p>` +
+      (dersler.length ? `<p>Tekrar etmen gereken dersler:</p><ul>${dersler.map(d => `<li>${link(d)}</li>`).join('')}</ul>` : '<p>Hepsi doğru. Bir sonraki karışımda daha eski sorular öne çıkacak.</p>');
+  };
+
+  const kur = () => {
+    const kapsam = el('kapsam').value, n = +el('adet').value;
+    const dersler = veri.filter(d => !kapsam || DERSLER.find(x => x.id === d.id)?.modul === kapsam);
+    const sorular = dersler.flatMap(d => [...(d.test || []).map((q, i) => ({ k: `${d.id}#t${i + 1}`, ders: d, q })), ...(d.isinma || []).map((q, i) => ({ k: `${d.id}#i${i + 1}`, ders: veri.find(v => v.id === q[4]) || d, q }))]);
+    const kartlar = dersler.flatMap(d => (d.kartlar || []).map((q, i) => ({ k: `${d.id}#k${i + 1}`, ders: d, q })));
+    durum = { test: sec(sorular, n), acik: sec(kartlar, Math.min(5, Math.ceil(n / 2))) };
+    el('karisik-alani').innerHTML = durum.test.map(({ q: [s, o] }, i) => `<div class="soru" data-i="${i}"><p>${i + 1}. ${s}</p>${karistir(o.map((_, j) => j)).map(j => `<button data-j="${j}">${o[j]}</button>`).join('')}<small hidden></small></div>`).join('') || '<p class="mu">Bu kapsamda soru yok.</p>';
+    el('acik-alani').innerHTML = durum.acik.map(({ q: [on] }, i) => `<div class="acik" data-i="${i}"><p>${i + 1}. ${on}</p><textarea class="yaz" rows="3" aria-label="Cevabım" placeholder="Cevabın, notlara bakmadan."></textarea><p class="yaz-not" hidden>Önce cevabını yaz. Bilmiyorsan "bilmiyorum" yaz.</p><div class="bar"><button class="goster">Cevabı göster</button></div></div>`).join('') || '<p class="mu">Bu kapsamda kart yok.</p>';
+    el('sonuc-alani').innerHTML = '<p class="mu">Soruları cevapladıkça burası dolar.</p>';
+  };
+
+  el('karisik-alani').onclick = e => {
+    const b = e.target.closest('button'), s = b && b.closest('.soru'); if (!b || s.dataset.bitti) return; s.dataset.bitti = 1;
+    const x = durum.test[s.dataset.i], [, , d, neden] = x.q, t = +b.dataset.j === d;
+    x.cevap = +b.dataset.j; x.dogru = t; kayit[x.k] = { dogru: t, zaman: Date.now() }; sakla('haftalik', kayit);
+    s.querySelector(`button[data-j="${d}"]`).classList.add('dogru'); if (!t) b.classList.add('yanlis');
+    const m = s.querySelector('small'); m.innerHTML = `<b>${t ? 'Doğru.' : 'Yanlış.'}</b> ${neden} ${link(x.ders)}`; m.hidden = false; ozet();
+  };
+  el('acik-alani').onclick = e => {
+    const b = e.target.closest('button'), kutu = b && b.closest('.acik'); if (!b) return;
+    const x = durum.acik[kutu.dataset.i];
+    if (b.classList.contains('goster')) {
+      if (!kutu.querySelector('textarea').value.trim()) { kutu.querySelector('.yaz-not').hidden = false; kutu.querySelector('textarea').focus(); return; }
+      kutu.querySelector('.yaz-not').hidden = true;
+      b.parentElement.outerHTML = `<div class="arka"><p>${x.q[1]}</p><p class="mu">${link(x.ders)}</p></div><div class="bar">${['Bilmedim', 'Kısmen', 'Bildim'].map((a, j) => `<button data-not="${j}">${a}</button>`).join('')}</div>`;
+      return;
+    }
+    if (b.dataset.not !== undefined) {
+      x.not = +b.dataset.not; kayit[x.k] = { dogru: x.not === 2, zaman: Date.now() }; sakla('haftalik', kayit);
+      for (const y of b.parentElement.children) y.setAttribute('aria-pressed', y === b); ozet();
+    }
+  };
+  el('yeni').onclick = kur; el('kapsam').onchange = kur; el('adet').onchange = kur;
+  el('anki-hepsi').onclick = () => Anki.indir('backend-maratonu-anki.txt', Anki.metin(DERSLER.map(d => veri.find(v => v.id === d.id)).filter(Boolean)));
+
+  // Her dersin veri.js dosyasını yükle. Script etiketi file:// ile de çalışır, fetch çalışmaz.
+  window.DERS = d => veri.push(d);
+  for (const m of MODULLER) if (DERSLER.some(d => d.modul === m.kod)) el('kapsam').insertAdjacentHTML('beforeend', `<option value="${m.kod}">${m.kod} ${m.ad}</option>`);
+  Promise.all(DERSLER.map(d => new Promise(tamam => { const s = document.createElement('script'); s.src = `dersler/${d.id}/veri.js`; s.onload = s.onerror = tamam; document.body.append(s); }))).then(kur);
+}
+</script></body></html>

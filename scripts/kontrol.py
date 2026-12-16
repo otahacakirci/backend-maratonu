@@ -103,8 +103,11 @@ def sayfa_denetle(yol, ders_mi):
             hata.append(f"{ad}: id='{i}' bölümü eksik")
     if ilk_ders_degil(yol.parent.name) and 'id="isinma-alani"' not in metin:
         uyari.append(f"{ad}: ısınma bölümü yok. İlk ders dışında önceki derslerden aralıklı sorular beklenir")
-    if f"id: '{yol.parent.name}'" not in metin:
-        hata.append(f"{ad}: DERS({{ id }}) klasör adıyla aynı değil")
+    veri = yol.parent / "veri.js"
+    if not veri.exists() or 'src="veri.js"' not in metin:
+        hata.append(f"{ad}: ders verisi veri.js dosyasında olmalı ve sayfa onu yüklemeli (şablon: sablon-veri.js)")
+    elif f"id: '{yol.parent.name}'" not in veri.read_text(encoding="utf-8"):
+        hata.append(f"{veri.relative_to(KOK)}: DERS({{ id }}) klasör adıyla aynı değil")
     derinlik_denetle(ad, metin, s.kelime)
 
 
@@ -151,6 +154,12 @@ def main():
     for p in sorted((KOK / "dersler").glob("*/index.html")):
         sayfa_denetle(p, True)
         js_denetle(p, "html")
+        if (p.parent / "veri.js").exists():
+            js_denetle(p.parent / "veri.js", "js")
+    for p in ("tekrar.html",):
+        if (KOK / p).exists():
+            sayfa_denetle(KOK / p, False)
+            js_denetle(KOK / p, "html")
 
     git = subprocess.run(["git", "ls-files", "-z"], cwd=KOK, capture_output=True, text=True, encoding="utf-8")
     for f in filter(None, git.stdout.split("\0")):

@@ -17,7 +17,9 @@ Tekrar ve sınama `/tekrar` ile yapılır (`.claude/skills/tekrar/SKILL.md`). Ta
 - `yol-haritasi.md`: müfredat. Modüllerin çıkış ölçütleri, kaynak bölümleri, ★★/★/◐/✕ işaretleri burada. Uzun dosya; yalnızca ilgili modülü oku. Değiştirme.
 - `dersler.js`: ana sayfanın kaydı. Yeni ders `DERSLER` dizisinin sonuna eklenir.
 - `dersler/<modül>-<sıra>-<kısa-ad>/index.html`: tek ders. Ör. `m0-02-reset-ve-maven`. Sıra modül içinde artar.
-- `assets/`: ortak tasarım (`ders.css`), test/kart/ölçüt davranışı (`ders.js`), Git modeli (`git-grafik.js`).
+- `dersler/<id>/veri.js`: dersin ölçüt, ısınma, test ve kart verisi. Ders sayfası ve `tekrar.html` okur.
+- `tekrar.html`: bütün derslerden karışık test, açık uçlu kart tekrarı ve toplu Anki dosyası.
+- `assets/`: ortak tasarım (`ders.css`), test/kart/ölçüt davranışı (`ders.js`), Anki dosyası (`anki.js`), Git modeli (`git-grafik.js`).
 - `kaynaklar/`: kullanıcının koyduğu kitap sayfaları. Git'e girmez.
 - `scripts/kontrol.py`: her dersten sonra çalıştır.
 - `scripts/tekrar.py`: çıkış ölçütlerinin aralıklı tekrar takvimi.

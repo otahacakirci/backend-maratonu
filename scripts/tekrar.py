@@ -72,7 +72,8 @@ def dersler():
     """dersler.js sırasıyla (id, modül, ad, ölçütler)."""
     kayit = (KOK / "dersler.js").read_text(encoding="utf-8")
     for m in re.finditer(r"\{\s*id:\s*'([^']+)',\s*modul:\s*'([^']+)',\s*ad:\s*(['\"`])(.*?)\3", kayit):
-        sayfa = KOK / "dersler" / m.group(1) / "index.html"
+        klasor = KOK / "dersler" / m.group(1)
+        sayfa = klasor / "veri.js" if (klasor / "veri.js").exists() else klasor / "index.html"
         if not sayfa.exists():
             continue
         metin = sayfa.read_text(encoding="utf-8")

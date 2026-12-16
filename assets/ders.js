@@ -1,4 +1,4 @@
-// Bütün derslerin ortak davranışı. Her ders sayfası en sonda DERS({...}) çağırır:
+// Bütün derslerin ortak davranışı. Her dersin veri.js dosyası DERS({...}) çağırır:
 // DERS({ id:'m0-01-...', olcutler:['...'], isinma:[['soru',['şık','şık'],dogruIndeks,'açıklama','kaynak ders id']], test:[['soru',['şık','şık'],dogruIndeks,'açıklama']], kartlar:[['ön','arka']] })
 // Soru, şık, açıklama ve kart metinlerinde HTML kullanılabilir (<code> gibi); düz < ve & karakterlerini &lt; ve &amp; yaz.
 // Kullanıcının yazdıkları, test puanları ve ölçüt işaretleri yalnızca tarayıcının localStorage'ında durur; repoya girmez.
@@ -109,9 +109,9 @@ window.DERS = ders => {
     };
   }
 
-  // Anki kartları: ekranda aç-kapa, panoya sekmeyle ayrılmış metin
+  // Anki kartları: ekranda aç-kapa, indirilebilir Anki dosyası (assets/anki.js)
   if (el('kart-alani')) {
     el('kart-alani').innerHTML = ders.kartlar.map(([o, a]) => `<details><summary><span>${o}</span></summary><div><p>${a}</p></div></details>`).join('');
-    if (el('kart-kopyala')) el('kart-kopyala').onclick = e => kopyala(e.target, ders.kartlar.map(x => x.map(y => y.replace(/\s+/g, ' ')).join('\t')).join('\n'));
+    if (el('kart-indir') && window.Anki) el('kart-indir').onclick = () => Anki.indir(`${ders.id}-anki.txt`, Anki.metin([ders]));
   }
 };

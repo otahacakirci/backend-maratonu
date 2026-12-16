@@ -54,19 +54,14 @@
 </div></section>
 
 <section id="test"><div class="w"><h2>Kendini test et</h2><p class="lead">Yukarı dönüp bakmadan cevapla.</p><div id="test-alani"></div><p class="mu gecmis" id="test-gecmis"></p><div class="bar"><button id="test-sifirla">Testi sıfırla</button></div></div></section>
-<section id="kartlar"><div class="w"><h2>Anki kartları</h2><p class="lead">Önce cevabı yüksek sesle söyle, sonra aç.</p><div id="kart-alani"></div><div class="bar"><button class="ana" id="kart-kopyala">Kartları Anki için kopyala</button></div><p class="mu">Kopyalananı bir .txt dosyasına yapıştırıp Anki'de İçe Aktar de. Ayırıcı sekme, HTML'e izin ver açık olsun.</p></div></section>
+<section id="kartlar"><div class="w"><h2>Anki kartları</h2><p class="lead">Önce cevabı yüksek sesle söyle, sonra aç.</p><div id="kart-alani"></div><div class="bar"><button class="ana" id="kart-indir">Kartları Anki için indir</button></div><p class="mu">İnen .txt dosyasını Anki'de Dosya → İçe Aktar ile aç. Dosya her kartın kimliğini taşır: aynı dosyayı ya da bütün derslerin dosyasını yeniden içe aktarırsan kartlar çoğalmaz, güncellenir.</p></div></section>
 <section id="bitis"><div class="w"><h2>Bitiş</h2><p class="lead">Baştaki soruyu notlara bakmadan yeniden cevapla ve ilk yazdığınla karşılaştır. Sonra dürüstçe işaretle.</p><div id="soru-karsilastir"></div><div class="kutu"><div id="olcut-alani"></div></div><div class="bar"><button class="ana" id="ozet-kopyala">Özeti kopyala (/tekrar için)</button><button id="yazi-kopyala">Yazdıklarımı günlüğe kopyala</button></div>
 <p class="mu">Yazdıkların, puanların ve işaretlerin yalnızca bu tarayıcıda saklanır.</p>
 <h3>Kaynaklar</h3><ul><li>DOLDUR</li></ul></div></section>
 </main>
 <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script> -->
+<script src="../../assets/anki.js"></script>
 <script src="../../assets/ders.js"></script>
-<script>
-DERS({
-  id: 'DOLDUR: klasör adıyla aynı',
-  olcutler: [],
-  isinma: [], // ['soru', ['şık', 'şık', 'şık', 'şık'], doğruİndeks, 'neden', 'kaynak ders id']
-  test: [], // ['soru', ['şık', 'şık', 'şık', 'şık'], doğruİndeks, 'neden']
-  kartlar: [] // ['neden sorusu', 'cevap']
-});
-</script></body></html>
+<!-- Test, ısınma, kart ve ölçüt verisi bu klasördeki veri.js içinde (şablonu: sablon-veri.js) -->
+<script src="veri.js"></script>
+</body></html>
