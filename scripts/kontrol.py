@@ -155,6 +155,8 @@ def main():
     git = subprocess.run(["git", "ls-files", "-z"], cwd=KOK, capture_output=True, text=True, encoding="utf-8")
     for f in filter(None, git.stdout.split("\0")):
         p = Path(f)
+        if p.parts[0] == "ilerleme":
+            hata.append(f"{f}: kişisel ilerleme dosyası Git'e girmiş. Çıkar: git rm --cached \"{f}\"")
         if p.suffix.lower() in YASAK_UZANTI or (p.parts[0] == "kaynaklar" and p.name != "BENI-OKU.md"):
             hata.append(f"{f}: kaynak dosyası Git'e girmiş. Çıkar: git rm --cached \"{f}\"")
     if "KULLANICI_ADIN" in (KOK / "README.md").read_text(encoding="utf-8"):

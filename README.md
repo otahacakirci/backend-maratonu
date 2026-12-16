@@ -15,6 +15,12 @@ Her ders tek oturumluk bir çalışma bloğu: kısa anlatım, kendi bilgisayarı
 
 Yazdıkların, test puanların ve ölçüt işaretlerin yalnızca tarayıcının yerel depolamasında durur, repoya ya da bir sunucuya gitmez. Aynı dersi başka bir tarayıcıda ya da internetsiz kopyada açarsan oradaki kayıt ayrıdır. Bitiş bölümündeki "Yazdıklarımı günlüğe kopyala" düğmesiyle hepsini dışarı alabilirsin.
 
+## Tekrar
+
+Her dersin çıkış ölçütleri bir aralıklı tekrar takvimine girer. Claude Code'da `/tekrar` yazınca tekrarı gelen ölçütlerden notsuz, açık uçlu sorular gelir; cevabın değerlendirilir ve sonuca göre bir sonraki tekrar 1 ile 35 gün sonrasına konur. Dersin sonunda "Özeti kopyala" metnini `/tekrar` ile yapıştırırsan kendi işaretlerin de takvime girer. Kırmızı kalanlar bir sonraki dersin ısınmasına eklenir.
+
+Takvim `ilerleme/tekrar.json` dosyasında, yalnızca senin bilgisayarında durur. Durumu görmek için: `python3 scripts/tekrar.py durum`.
+
 İnternetsiz okumak için repoyu indirip `index.html` dosyasını tarayıcıda açman yeterli, kurulum gerekmez.
 
 ## Dersler nasıl hazırlanıyor
