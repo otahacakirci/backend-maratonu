@@ -20,6 +20,7 @@ Tekrar ve sınama `/tekrar` ile yapılır (`.claude/skills/tekrar/SKILL.md`). Ta
 - `dersler/<id>/veri.js`: dersin ölçüt, ısınma, test ve kart verisi. Ders sayfası ve `tekrar.html` okur.
 - `tekrar.html`: bütün derslerden karışık test, açık uçlu kart tekrarı ve toplu Anki dosyası.
 - `assets/`: ortak tasarım (`ders.css`), test/kart/ölçüt davranışı (`ders.js`), Anki dosyası (`anki.js`), Git modeli (`git-grafik.js`).
+- `deneyler-iskelet/`: kullanıcının kendi (özel) deneyler deposunun Maven iskeleti. "Kendin yaz" görevlerinin çözümleri bunun bir kopyasında çalıştırılarak doğrulanır.
 - `kaynaklar/`: kullanıcının koyduğu kitap sayfaları. Git'e girmez.
 - `scripts/kontrol.py`: her dersten sonra çalıştır.
 - `scripts/tekrar.py`: çıkış ölçütlerinin aralıklı tekrar takvimi.

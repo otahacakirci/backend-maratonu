@@ -15,6 +15,19 @@ Her ders tek oturumluk bir çalışma bloğu: kısa anlatım, kendi bilgisayarı
 
 Yazdıkların, test puanların ve ölçüt işaretlerin yalnızca tarayıcının yerel depolamasında durur, repoya ya da bir sunucuya gitmez. Aynı dersi başka bir tarayıcıda ya da internetsiz kopyada açarsan oradaki kayıt ayrıdır. Bitiş bölümündeki "Yazdıklarımı günlüğe kopyala" düğmesiyle hepsini dışarı alabilirsin.
 
+## Deneyler deposu
+
+M1'den itibaren her derste "Kendin yaz" görevleri var: dersin verdiği iskeleti kendi deponda JUnit testi olarak tamamlıyorsun. Depoyu bir kez kur (Git Bash'te, bu reponun klasöründeyken):
+
+```bash
+cp -r deneyler-iskelet ../backend-maratonu-deneyler
+cd ../backend-maratonu-deneyler
+git init -b main && git add . && git commit -m "Deneyler iskeleti"
+./mvnw test
+```
+
+Sonra GitHub'da **özel** bir depo açıp push'layabilirsin. Ayrıntılar `deneyler-iskelet/README.md` içinde.
+
 ## Tekrar
 
 Her dersin çıkış ölçütleri bir aralıklı tekrar takvimine girer. Claude Code'da `/tekrar` yazınca tekrarı gelen ölçütlerden notsuz, açık uçlu sorular gelir; cevabın değerlendirilir ve sonuca göre bir sonraki tekrar 1 ile 35 gün sonrasına konur. Dersin sonunda "Özeti kopyala" metnini `/tekrar` ile yapıştırırsan kendi işaretlerin de takvime girer. Kırmızı kalanlar bir sonraki dersin ısınmasına eklenir.

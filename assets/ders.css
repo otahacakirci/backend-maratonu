@@ -16,8 +16,8 @@ header{padding:clamp(28px,4vw,44px) 0 clamp(32px,5vw,56px)}header h1,header .lea
 nav{position:sticky;top:0;z-index:5;background:light-dark(rgba(255,255,255,.8),rgba(0,0,0,.72));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
 nav div{display:flex;gap:26px;max-width:980px;margin:auto;padding:0 max(5vw,18px);overflow-x:auto;scrollbar-width:none}nav a{flex:none;padding:13px 0;text-decoration:none;font-size:15px;color:var(--mut)}nav a:hover{color:var(--ink)}
 
-/* Kutular: .kutu genel, .tuzak sık yapılan hata, .kaynak orijinalden okunacak kısım */
-.kutu{background:var(--c);border-radius:22px;padding:22px 26px;margin:22px 0}.kutu>b:first-child{display:block;font-size:19px;letter-spacing:-.015em;margin-bottom:6px}.kutu>:last-child{margin-bottom:0}.tuzak>b:first-child{color:var(--s)}.kaynak>b:first-child{color:var(--n)}
+/* Kutular: .kutu genel, .tuzak sık yapılan hata, .kaynak orijinalden okunacak kısım, .gorev deneyler deposunda yazılacak kod */
+.kutu{background:var(--c);border-radius:22px;padding:22px 26px;margin:22px 0}.kutu>b:first-child{display:block;font-size:19px;letter-spacing:-.015em;margin-bottom:6px}.kutu>:last-child{margin-bottom:0}.tuzak>b:first-child{color:var(--s)}.gorev{border:1.5px solid var(--p)}.gorev>b:first-child{color:var(--p)}.kaynak>b:first-child{color:var(--n)}
 .iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0 24px}.uc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 24px}.iki>.kutu,.uc>.kutu{margin:0}
 
 /* Deney: önce tahmin, sonra komut, sonra çıktı */

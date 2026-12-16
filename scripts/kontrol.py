@@ -103,6 +103,8 @@ def sayfa_denetle(yol, ders_mi):
             hata.append(f"{ad}: id='{i}' bölümü eksik")
     if ilk_ders_degil(yol.parent.name) and 'id="isinma-alani"' not in metin:
         uyari.append(f"{ad}: ısınma bölümü yok. İlk ders dışında önceki derslerden aralıklı sorular beklenir")
+    if not yol.parent.name.startswith("m0-") and 'class="kutu gorev"' not in metin:
+        uyari.append(f"{ad}: 'Kendin yaz' görevi yok. M0 dışında her derste 1-3 görev beklenir")
     veri = yol.parent / "veri.js"
     if not veri.exists() or 'src="veri.js"' not in metin:
         hata.append(f"{ad}: ders verisi veri.js dosyasında olmalı ve sayfa onu yüklemeli (şablon: sablon-veri.js)")

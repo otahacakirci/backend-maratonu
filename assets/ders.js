@@ -58,6 +58,11 @@ window.DERS = ders => {
     const t = yazAlani('Vaka ' + ad, `Vaka ${ad} (cevabım)`, 'Cevabın ve gerekçesi.'); t.rows = 4;
     det ? det.before(t) : v.append(t); kilitle(det, t, 'Önce cevabını gerekçesiyle yaz, sonra çözümü aç.');
   });
+  document.querySelectorAll('.kutu.gorev').forEach(g => {
+    const ad = duz(g.querySelector('b')?.innerHTML || 'Görev'), det = g.querySelector(':scope > details');
+    const t = yazAlani('Görev ' + ad, `${ad} (sonucum)`, 'Test önce kırmızı mıydı? Neyi değiştirince yeşile döndü, ne öğrendin?'); t.rows = 3;
+    det ? det.before(t) : g.append(t); kilitle(det, t, 'Önce kendin dene ve sonucunu yaz, sonra örnek çözümü aç.');
+  });
   if (el('soru')) {
     const lead = el('soru').querySelector('.lead'), t = yazAlani('Bugünün sorusu: ilk cevap', 'Bugünün sorusu: ilk cevabım', 'Bir iki cümleyle cevabın. Yanlış olması sorun değil.');
     lead.after(t);
