@@ -53,10 +53,11 @@ Hız ile derinlik şöyle dengelenir: ana akış çekirdeği eksiksiz anlatır; 
 - **Sıra:** neden var → nasıl çalışıyor → deney → ne zaman kullanılır, bedeli ne → sık hata.
 - **"Derine in":** ders başına 2–5 tane, `<details class="derin">`. Özet değil, gerçek ayrıntı: iç yapı, sürüm farkı, sezgiye ters davranış.
 - **Vakalar:** 3–5 açık uçlu durum, `<div class="kutu vaka">`. İş yerinde karşılaşılacak türden, tek kelimeyle cevaplanamayan, birden fazla kavramı birleştiren sorular. Çözüm kapalı durur ve gerekçeyi yazar. Vakadaki sayıları ve durumu gerçekten kurup doğrula.
-- **Deney kutusu** her zaman "Önce tahmin et" sorusuyla başlar, çıktı ve açıklaması kapalı `<details>` içinde durur.
+- **Deney kutusu** her zaman "Önce tahmin et" sorusuyla başlar, çıktı ve açıklaması kapalı `<details>` içinde durur. `ders.js`, "Önce tahmin et" paragrafının altına ve her vakaya bir yazı alanı ekler; kullanıcı bir şey yazmadan çözüm açılmaz. Bunun çalışması için tahmin paragrafı deney kutusunun doğrudan çocuğu, çözüm onu izleyen ilk `<details>` (`.derin` olmayan) olsun.
 - **Bilerek atladıklarım:** planda geçip derse almadığın her konu, ne zaman dönüleceğiyle birlikte.
 - **Orijinalden oku:** ★★ konularda kaynağın en değerli 5–10 dakikalık bölümünü seç ve bağlantısını ver. ★★ yoksa bu kutuyu çıkar.
-- **Test:** 8–12 soru. Tanım değil, durum ve neden-sonuç sor. Doğru şıkkın yeri değişsin, en uzun şık hep doğru olmasın.
+- **Isınma:** ilk ders dışında her derste 4–6 soru, `isinma` dizisinde. Yaklaşık yarısı önceki bir iki dersten, kalanı en az bir hafta önceki derslerden gelsin; kullanıcı kırmızı madde bildirdiyse önce onlar. Eski testin sorusunu kopyalama: aynı kavramı yeni bir durumla sor, ezberlenen şıkkı tanımak yetmesin. Her sorunun beşinci öğesi kaynak dersin id'si. Ders sayfalarındaki `DERS({...})` verisinden ve `dersler.js`'ten hangi derste ne işlendiğini bul.
+- **Test:** 8–12 soru. Tanım değil, durum ve neden-sonuç sor. Şıklar ekranda karıştırılır, ama uzunluk yine ipucu verir: çeldiriciler doğru şık kadar uzun ve makul olsun (`kontrol.py` doğru şıkkın en uzun olduğu oran %40'ı geçerse hata verir).
 - **Anki:** 5–8 kart, neden-sonuç sorusu.
 - **Ölçütler:** modülün bu derste işlenen çıkış ölçütleri, gerekirse daha küçük parçalara bölünmüş.
 - Kaynakta yazan ile kendi eklediğini ayır. Kaynakta hata bulursan düzelt ve belirt.

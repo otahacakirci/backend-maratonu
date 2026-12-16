@@ -38,6 +38,9 @@ button,input[type=text]{font-family:inherit;font-size:17px;font-weight:500;line-
 .soru{background:var(--c);border-radius:22px;padding:24px 26px;margin:16px 0}.soru p{font-weight:600;font-size:19px;line-height:1.4;margin-bottom:14px;letter-spacing:-.015em}.soru button{display:block;width:100%;text-align:left;border-radius:14px;margin:8px 0;font-weight:400}.soru .dogru{background:var(--ok)}.soru .yanlis{background:var(--no)}.soru small{display:block;font-size:17px;margin-top:14px}
 .olcut{display:grid;grid-template-columns:1fr auto;gap:12px 24px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}.olcut:last-child{border:0}.olcut div{display:flex;gap:6px}.olcut button{font-size:15px;padding:8px 14px}.olcut button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 
+/* Yazı alanları: tahmin, vaka cevabı, bugünün sorusu. ders.js ekler */
+textarea.yaz{display:block;width:100%;max-width:68ch;margin:12px 0 16px;padding:14px 18px;font:inherit;font-size:17px;line-height:1.5;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:16px;resize:vertical}textarea.yaz:focus{border-color:var(--p);outline:0}.kutu textarea.yaz{background:var(--bg)}.yaz-not{color:var(--s);font-size:15px;margin:-6px 0 8px}.gecmis{font-size:15px;margin:0}
+
 /* Git grafiği: assets/git-grafik.js */
 .gg{background:var(--c);border-radius:28px;padding:24px;margin:32px 0}.gg .bar{margin:0 0 14px}.gg .bar button{font-size:16px;padding:9px 16px}.gg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.gg-c{overflow-x:auto;background:var(--bg);border-radius:18px}.gg-c svg{display:block}.gg-c text{font-family:var(--mono);fill:var(--ink)}.gg p{margin:14px 0;max-width:none;min-height:3.2em}.gg form{display:flex;gap:10px}.gg form input{flex:1;font-family:var(--mono);font-size:16px}.gg .oneri{margin:12px 0 0}.gg .oneri button{font-family:var(--mono);font-size:15px}
 

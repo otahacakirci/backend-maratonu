@@ -8,9 +8,12 @@ Her ders tek oturumluk bir çalışma bloğu: kısa anlatım, kendi bilgisayarı
 
 ## Nasıl kullanılır
 
-- Dersi açmadan önce baştaki soruyu cevapla, sonunda cevabını karşılaştır.
-- Deneylerde komutu çalıştırmadan önce çıktıyı tahmin et. Öğrenmenin çoğu orada oluyor.
+- Isınma sorularını notlara bakmadan çöz. Önceki derslerden gelirler; unuttuğunu görmek tekrarın kendisi.
+- Baştaki soruyu sayfadaki kutuya cevapla, sonunda yeniden cevaplayıp karşılaştır.
+- Deneylerde komutu çalıştırmadan önce tahminini yaz. Yazmadan çıktı açılmaz; öğrenmenin çoğu orada oluyor.
 - Testi yukarı bakmadan çöz, kartları Anki'ye aktar.
+
+Yazdıkların, test puanların ve ölçüt işaretlerin yalnızca tarayıcının yerel depolamasında durur, repoya ya da bir sunucuya gitmez. Aynı dersi başka bir tarayıcıda ya da internetsiz kopyada açarsan oradaki kayıt ayrıdır. Bitiş bölümündeki "Yazdıklarımı günlüğe kopyala" düğmesiyle hepsini dışarı alabilirsin.
 
 İnternetsiz okumak için repoyu indirip `index.html` dosyasını tarayıcıda açman yeterli, kurulum gerekmez.
 
