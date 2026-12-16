@@ -14,5 +14,6 @@ window.MODULLER = [
   { kod: 'KB', ad: 'Kontrol noktası B', hafta: 26, sure: 1 }
 ];
 window.DERSLER = [
-  { id: 'm0-01-git-temelleri-ve-dallar', modul: 'M0', ad: 'Git temelleri, dallar ve rebase', ozet: "Commit'in içi, dal ve üç yönlü merge, rebase'in paylaşılan dalda bozduğu şey, kayıp commit'i kurtarma", kaynak: 'Pro Git, Böl. 2 ve 3', dakika: 120, tarih: '2026-12-16' }
+  { id: 'm0-01-git-temelleri-ve-dallar', modul: 'M0', ad: 'Git temelleri, dallar ve rebase', ozet: "Commit'in içi, dal ve üç yönlü merge, rebase'in paylaşılan dalda bozduğu şey, kayıp commit'i kurtarma", kaynak: 'Pro Git, Böl. 2 ve 3', dakika: 120, tarih: '2026-12-16' },
+  { id: 'm0-02-reset-ve-maven', modul: 'M0', ad: 'Reset, Git nesneleri, Maven lifecycle ve POM', ozet: "Üç ağaç ve reset'in üç adımı, .git/objects içindeki nesneler, phase ile goal farkı, effective POM", kaynak: 'Pro Git 7.7 ve 10.1–10.3, Maven kılavuzları', dakika: 145, tarih: '2026-12-16' }
 ];

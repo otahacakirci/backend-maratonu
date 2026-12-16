@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset, Git nesneleri, Maven lifecycle ve POM</title>
+<meta name="description" content="Git'in üç ağacı ve reset'in üç adımı, .git/objects içindeki blob, tree ve commit; Maven'da lifecycle, phase, goal, Super POM ve effective POM. Gerçek çıktılı sekiz deney.">
+<link rel="stylesheet" href="../../assets/ders.css">
+<style>
+/* Bu derse özel: üç ağaç modeli */
+.ag{background:var(--c);border-radius:28px;padding:24px;margin:32px 0}
+.ag-zincir{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 14px}
+.ag-zincir button{flex:none;min-height:0;padding:8px 14px;border-radius:14px;font:600 15px var(--mono);background:var(--bg);border:1.5px solid var(--line);text-align:left}
+.ag-zincir button.terk{opacity:.45;border-style:dashed}.ag-zincir button[aria-pressed=true]{border-color:var(--p);color:var(--p)}
+.ag-zincir small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+.ag-uc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ag-uc div{background:var(--bg);border-radius:18px;padding:14px 16px}.ag-uc span{display:block;font-size:14px;color:var(--mut)}.ag-uc b{display:block;font:700 30px var(--mono);margin-top:2px}
+.ag-uc div.degisti{box-shadow:inset 0 0 0 2.5px var(--p)}
+.ag-durum{font:500 15px var(--mono);white-space:pre-wrap;margin:14px 0 0;max-width:none}
+.ag p.ag-mesaj{margin:12px 0;min-height:4.8em;max-width:none}
+.ag .bar{margin:8px 0 0}.ag .bar button{font-family:var(--mono);font-size:15px;padding:9px 14px}
+@media(max-width:640px){.ag{padding:16px;border-radius:22px}.ag-uc{gap:8px}.ag-uc div{padding:10px 12px}.ag-uc b{font-size:22px}.ag-uc span{font-size:12px}}
+</style>
+</head><body>
+<header><div class="w">
+<a class="geri" href="../../index.html">Bütün dersler</a>
+<h1>Reset önce dalı taşır, sonra nerede duracağını sen söylersin</h1>
+<p class="lead">Git'te üç ayrı "dosya kümesi" var ve reset onları sırayla birbirine kopyalar. Aşağıdaki modelde dene: önce hangi kutunun değişeceğini tahmin et, sonra bas. Dersin ikinci yarısında aynı "sıra" fikrini Maven'da göreceksin.</p>
+<div class="sure"><span><b>40 dk</b> okuma</span><span><b>75 dk</b> deney</span><span><b>30 dk</b> vaka, test, kartlar</span><span>M0, Pro Git 7.7 ve 10.1–10.3, Maven kılavuzları</span></div>
+<div id="agac" class="ag" aria-label="Üç ağaç modeli">
+<div class="ag-zincir"></div>
+<div class="ag-uc"><div></div><div></div><div></div></div>
+<p class="ag-durum"></p>
+<p class="ag-mesaj" aria-live="polite"></p>
+<div class="bar"><button type="button" data-k="duzenle">Dosyayı değiştir</button><button type="button" data-k="add">git add</button><button type="button" data-k="commit">git commit</button></div>
+<div class="bar"><button type="button" data-reset="soft"></button><button type="button" data-reset="mixed"></button><button type="button" data-reset="hard"></button></div>
+<div class="bar"><button type="button" data-k="unstage">git reset dosya.txt</button><button type="button" data-k="restore">git restore dosya.txt</button><button type="button" data-k="geri">Geri al</button><button type="button" data-k="bas">Baştan</button></div>
+</div>
+</div></header>
+<nav><div><a href="#isinma">Isınma</a><a href="#agaclar">Üç ağaç</a><a href="#reset">Reset</a><a href="#yol">Dosya yoluyla</a><a href="#kullanim">Ne zaman</a><a href="#nesne">.git/objects</a><a href="#lifecycle">Lifecycle</a><a href="#pom">POM</a><a href="#atlanan">Atlananlar</a><a href="#vakalar">Vakalar</a><a href="#test">Test</a><a href="#kartlar">Kartlar</a><a href="#bitis">Bitiş</a></div></nav>
+<main>
+
+<section id="isinma"><div class="w"><h2>Isınma</h2><p class="lead">Pazartesiki dersten, ama yeni durumlarla. Notlara bakmadan cevapla; unuttuğunu görmek de işin parçası.</p><div id="isinma-alani"></div><p class="mu gecmis" id="isinma-gecmis"></p><div class="bar"><button id="isinma-sifirla">Isınmayı sıfırla</button></div></div></section>
+
+<section id="soru"><div class="w"><h2>Bugünün sorusu</h2>
+<p class="lead">Aynı commit'e giden <code>reset --soft</code>, <code>--mixed</code> ve <code>--hard</code>, üç ağaçtan hangilerini değiştirir? Hangisi veri kaybettirebilir, neden?</p>
+<p>Önce boş bir kâğıda şu anki bilginle çiz: üç kutu (HEAD, index, working tree) ve her reset türünde hangisinin değiştiği. Sonra cevabını aşağıya bir iki cümleyle yaz. Dersin sonunda aynı çizimi yeniden yapacaksın.</p>
+<div class="kutu"><b>Hazırlık</b><p>Git deneyleri için Git Bash yeterli. Maven deneyleri için deneyler deponun <code>mvnw</code> dosyasını kullanacağız, ayrıca Maven kurmana gerek yok. Boş bir klasör aç (ör. <code>~/m0-02</code>) ve bütün deneyleri onun içinde, sırayla yap: her deney bir öncekinin bıraktığı yerden devam eder.</p><p>Plan, Pazartesiki deneme deposunu kullanmanı söylüyordu. Orada dallar ve dosyalar karıştı, çıktılar buradakilere hiç benzemezdi; o yüzden tek dosyalı yeni bir depo kuruyoruz. Sende çıkan hash'ler farklı olacak, bu normal.</p><p>Çıktılar Git 2.43 ve Maven 3.9.16 (deneyler deposundaki wrapper'ın sürümü) ile alındı. "Derine in" başlıklı kapalı bölümler ikinci tur içindir.</p></div>
+</div></section>
+
+<section id="agaclar"><div class="w"><h2>Üç ağaç</h2>
+<p class="lead">Git aynı dosyanın üç ayrı kopyasını tutar. Neredeyse her komut, bunlardan birini ötekine kopyalar.</p>
+<div class="uc"><div class="kutu"><b>HEAD</b><p>Son commit'in fotoğrafı. Bir sonraki commit'in <b>ebeveyni</b> olacak. Yolu: <code>.git/HEAD</code> → <code>refs/heads/main</code> → commit → tree.</p></div><div class="kutu"><b>Index</b><p>Bir sonraki commit'in <b>taslağı</b>. <code>.git/index</code> adlı tek bir dosya: her satırda bir yol ve o yolun blob hash'i.</p></div><div class="kutu"><b>Working tree</b><p>Diskteki gerçek dosyalar. Git'in deposunda değil, senin editöründe. Kum havuzun.</p></div></div>
+<p>Pro Git bunlara "üç ağaç" der, ama "ağaç" burada veri yapısı değil, "bir dosya kümesi" anlamında. Index aslında düz bir listedir; bunu birazdan dosyasını açıp göreceksin.</p>
+<p>Günlük komutları bu üç kutu arasındaki oklar olarak düşün:</p>
+<div class="tb"><table class="stack"><thead><tr><th>Komut</th><th>Neyi nereye kopyalar</th></tr></thead><tbody>
+<tr><td><code>git add dosya</code></td><td>Working tree → index (önce blob yazılır, sonra index o blob'u gösterir)</td></tr>
+<tr><td><code>git commit</code></td><td>Index → yeni tree ve commit; sonra HEAD'in gösterdiği dal ileri alınır</td></tr>
+<tr><td><code>git switch dal</code></td><td>HEAD başka dalı gösterir; o commit index'e, index de working tree'ye yazılır</td></tr>
+<tr><td><code>git status</code></td><td>Kopyalamaz, karşılaştırır: HEAD ↔ index (yeşil), index ↔ working tree (kırmızı)</td></tr></tbody></table></div>
+<p>Üç kopyayı tek komutla görebilirsin. <code>git show HEAD:dosya.txt</code> HEAD'deki hâli, <code>git show :dosya.txt</code> (iki noktadan önce hiçbir şey yok) index'teki hâli yazar. Deneylerde bunu her adımda kullanacağız.</p>
+<div class="deney"><h4>Hazırlık: üç commit'lik depo</h4>
+<p>Bu bir deney değil, kurulum. Hazırlık kutusunda açtığın klasörde çalıştır. Üçüncü satır, üç kutuyu tek satırda yazan küçük bir kabuk fonksiyonu tanımlar. Terminali kapatırsan o satırı yeniden çalıştır.</p>
+<p><b>Önce tahmin et:</b> son komut ne yazacak? Isınmak için yeter.</p>
+<pre class="komut">git init reset-deneme && cd reset-deneme
+for v in v1 v2 v3; do echo $v > dosya.txt; git add dosya.txt; git commit -qm "$v yaz"; done
+agaclar() { echo "HEAD: $(git show HEAD:dosya.txt) | index: $(git show :dosya.txt) | working tree: $(cat dosya.txt)"; }
+git log --oneline
+agaclar</pre>
+<details><summary>Çıktı</summary><div><pre>$ git log --oneline
+db6fbc7 v3 yaz
+065686d v2 yaz
+878f5db v1 yaz
+$ agaclar
+HEAD: v3 | index: v3 | working tree: v3</pre><p>Üçü aynı: <code>git status</code> bu yüzden temiz der. Yukarıdaki model de bu durumdan başlıyor.</p></div></details></div>
+</div></section>
+
+<section id="reset"><div class="w"><h2>Reset'in üç adımı</h2>
+<p class="lead">Reset en fazla üç iş yapar, hep aynı sırayla. Seçenek yalnızca nerede duracağını söyler.</p>
+<ol><li><b>Dalı taşı.</b> HEAD'in gösterdiği dal (ör. <code>main</code>) verdiğin commit'i göstersin. <code>--soft</code> burada durur.</li><li><b>Index'i HEAD'e benzet.</b> Yeni HEAD commit'inin tree'si index'e yazılır. <code>--mixed</code> burada durur, seçenek vermezsen varsayılan budur.</li><li><b>Working tree'yi index'e benzet.</b> Üç mod içinden yalnızca <code>--hard</code> buraya kadar gelir.</li></ol>
+<p>Birinci adıma dikkat: reset <b>HEAD'i değil, HEAD'in gösterdiği dalı</b> taşır. HEAD hâlâ <code>main</code>'i gösterir, <code>main</code> geri gider. <code>git switch</code> bunun tersini yapar: dala dokunmaz, HEAD'i başka dala çevirir.</p>
+<div class="deney"><h4>Deney 1: reset --soft</h4>
+<p><b>Önce tahmin et:</b> <code>reset --soft HEAD~</code> sonrasında üç kutuda ne yazar? <code>git status -s</code> dosyayı hangi sütunda gösterir: yeşil (index) mi, kırmızı (working tree) mı?</p>
+<pre class="komut">git reset --soft HEAD~
+agaclar
+git status -s
+git log --oneline
+git diff --staged</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ agaclar
+HEAD: <u>v2</u> | index: v3 | working tree: v3
+$ git status -s
+<u>M </u> dosya.txt
+$ git log --oneline
+065686d v2 yaz
+878f5db v1 yaz
+$ git diff --staged
+-v2
++v3</pre><p>Yalnızca dal geri gitti. Index ve working tree hâlâ v3. Index ile HEAD artık farklı, o yüzden <code>M</code> sol sütunda: "commit'e hazır bir değişiklik var". Sanki <code>git commit</code> hiç yapılmamış, ama <code>git add</code> yapılmış gibi.</p><p>Şimdi <code>git commit</code> desen, v3'ü yeniden commit'lersin. <code>git commit --amend</code>'in yaptığı da kabaca budur: dalı bir geri al, index'ten yeni commit yaz. Farkı, amend eski mesajı ve yazarı hazır getirir; soft reset sonrası mesajı yeniden yazarsın.</p></div></details></div>
+<div class="deney"><h4>Deney 2: reset --mixed ve --hard, tek tek</h4>
+<p>Şimdi hedef vermeden reset yapacağız. Hedef yoksa hedef <code>HEAD</code>'dir: dal yerinde kalır, yani birinci adım boşa gider ve geri kalan adımları tek başına görürsün.</p>
+<p><b>Önce tahmin et:</b> <code>git reset</code> ve ardından <code>git reset --hard</code> sonrasında kutular ne olur? v3 hangi adımda nereden silinir?</p>
+<pre class="komut">git reset
+agaclar
+git status -s
+git reset --hard
+agaclar
+git status -s</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ git reset
+Unstaged changes after reset:
+M	dosya.txt
+$ agaclar
+HEAD: v2 | index: <u>v2</u> | working tree: v3
+$ git status -s
+<u> M</u> dosya.txt
+$ git reset --hard
+HEAD is now at 065686d v2 yaz
+$ agaclar
+HEAD: v2 | index: v2 | working tree: <u>v2</u>
+$ git status -s</pre><p><code>git reset</code> (yani <code>--mixed HEAD</code>) index'i HEAD'den yeniden yazdı: <code>M</code> sağ sütuna geçti, değişiklik artık "add edilmemiş". Bu, add'i geri almaktır.</p><p><code>--hard</code> working tree'yi de yazdı. Diskteki v3 gitti. v3 bir commit'te kayıtlı olduğu için hâlâ kurtarılabilir; commit'lenmemiş olsaydı kurtarılamazdı.</p></div></details>
+<p><b>Önce tahmin et:</b> v3 commit'ine dönmek istiyorsun. <code>git reflog</code>'da hangi <code>HEAD@{n}</code> onu gösterecek? İçinden bir sayı tut, sonra çalıştır.</p>
+<pre class="komut">git reflog -4
+git reset --hard 'HEAD@{3}'
+agaclar</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ git reflog -4
+065686d HEAD@{0}: reset: moving to HEAD
+065686d HEAD@{1}: reset: moving to HEAD
+065686d HEAD@{2}: reset: moving to HEAD~
+<u>db6fbc7 HEAD@{3}: commit: v3 yaz</u>
+$ git reset --hard 'HEAD@{3}'
+HEAD is now at db6fbc7 v3 yaz
+$ agaclar
+HEAD: v3 | index: v3 | working tree: v3</pre><p>Çoğu kişi <code>HEAD@{1}</code> der. Ama yerinde sayan iki reset de reflog'a satır yazdı. Reflog "HEAD'in uğradığı her yer" değil, "HEAD'i güncelleyen her komut" listesidir. O yüzden sayıyı ezbere verme: önce <code>git reflog</code>'a bak, mesajdan doğru satırı bul.</p><p>Aynı tuzak <code>ORIG_HEAD</code>'de de var. Reset, dalı taşımadan önceki konumu <code>ORIG_HEAD</code>'e yazar. Son reset yerinde saydığı için orada da v2 vardı. (Bu bölüm Pro Git'te yok; denedim.)</p></div></details></div>
+<div class="tb"><table class="stack"><thead><tr><th>Komut</th><th>Dal</th><th>Index</th><th>Working tree</th><th>Veri kaybı?</th></tr></thead><tbody>
+<tr><td><code>reset --soft X</code></td><td>X'e gider</td><td>Aynı</td><td>Aynı</td><td>Yok</td></tr>
+<tr><td><code>reset X</code> (<code>--mixed</code>)</td><td>X'e gider</td><td>X olur</td><td>Aynı</td><td>Yok, add'ler geri alınır</td></tr>
+<tr><td><code>reset --hard X</code></td><td>X'e gider</td><td>X olur</td><td>X olur</td><td><b>Var</b>: add edilmemiş değişiklikler ve hedefle çakışan takipsiz dosyalar</td></tr>
+<tr><td><code>switch X</code></td><td>Yerinde, HEAD X'e döner</td><td>X olur</td><td>X olur, ama değişikliğini ezecekse durur</td><td>Yok</td></tr></tbody></table></div>
+<div class="kutu"><b>Çizim kuralı</b><p>Kâğıda çizerken üç kutuyu soldan sağa HEAD, index, working tree diye diz. Reset <b>soldan sağa</b> yazar: dal oku, sonra index, sonra disk. <code>add</code> ile <code>commit</code> ise <b>sağdan sola</b> taşır. Bu iki yönü görürsen hangi komutun hangi kutuyu ezdiğini ezberlemene gerek kalmaz.</p></div>
+<details class="derin"><summary>Derine in: .git/index aslında ne?</summary><div><p>İkili bir dosya. Başında <code>DIRC</code> imzası, sonra her dosya için bir kayıt var. Kayıtta yol ve blob hash'inin yanında dosyanın diskteki boyutu, değişme zamanı (mtime) ve inode bilgisi de tutulur. Deney 6'daki gibi iki dosyalı bir depoda, commit'ten sonra baktım:</p><pre>$ od -c .git/index | head -2
+0000000   <u>D   I   R   C</u>  \0  \0  \0 002  \0  \0  \0 002   k   "   X 315
+0000020   ' 261 321 321   k   "   X 315   ' 261 321 321  \0  \0 376  \0</pre><p>İlk <code>002</code> biçim sürümü, ikincisi kayıt sayısı (<code>selam.txt</code> ve <code>src/A.java</code>). Ardından gelen baytlar ilk dosyanın zaman bilgisi. O zaman bilgisi neden var? <code>git status</code> her dosyayı okuyup hash'lemek yerine önce boyutu ve mtime'ı karşılaştırır; değişmemişse dosyaya hiç dokunmaz. Büyük depolarda <code>status</code>'ün hızlı olmasının sebebi bu önbellektir.</p><p>Okunur hâlini <code>git ls-files -s</code> verir: mod, blob hash'i, "stage" numarası ve yol. Stage normalde 0'dır; merge conflict sırasında aynı yol için 1 (ortak ata), 2 (senin dalın) ve 3 (öteki dal) satırları görünür. Pazartesiki <code>UU</code> durumunun index'teki karşılığı budur.</p></div></details>
+</div></section>
+
+<section id="yol"><div class="w"><h2>Dosya yoluyla reset</h2>
+<p class="lead">Dosya adı verirsen birinci adım atlanır. Dal bir commit'in tamamını gösterir; yarısını gösteremez.</p>
+<p><code>git reset dosya.txt</code> aslında <code>git reset --mixed HEAD dosya.txt</code>'dir: yalnızca o dosya için "index'i HEAD'e benzet" adımı çalışır. Bu, <code>git add dosya.txt</code>'in tam tersidir; <code>git status</code>'ün add'i geri almak için bunu (ya da yeni adıyla <code>git restore --staged</code>) önermesi bu yüzden.</p>
+<p>HEAD yerine başka bir commit verirsen, o commit'teki hâl index'e yazılır. Working tree'ye dokunulmaz.</p>
+<div class="deney"><h4>Deney 3: dosya yoluyla üç tür reset</h4>
+<p><b>Önce tahmin et:</b> ilk iki komut çalışır mı? Üçüncüsünden sonra kutular ne olur ve <code>git status -s</code> kaç harf gösterir?</p>
+<pre class="komut">git reset --soft HEAD~2 dosya.txt
+git reset --hard HEAD~2 dosya.txt
+git reset HEAD~2 dosya.txt
+agaclar
+git status -s
+git diff --staged
+git reset dosya.txt
+agaclar</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ git reset --soft HEAD~2 dosya.txt
+<u>fatal: Cannot do soft reset with paths.</u>
+$ git reset --hard HEAD~2 dosya.txt
+<u>fatal: Cannot do hard reset with paths.</u>
+$ git reset HEAD~2 dosya.txt
+Unstaged changes after reset:
+M	dosya.txt
+$ agaclar
+HEAD: v3 | index: <u>v1</u> | working tree: v3
+$ git status -s
+<u>MM</u> dosya.txt
+$ git diff --staged
+-v3
++v1
+$ git reset dosya.txt
+$ agaclar
+HEAD: v3 | index: v3 | working tree: v3</pre><p><code>--soft</code> yolla anlamsız: tek işi dalı taşımak, o da atlanıyor. <code>--hard</code> yolla kabul edilmez; diski de yazan dosya düzeyindeki karşılığı <code>git restore</code>'dur (aşağıdaki kutu).</p><p>Hedef commit'te o dosya hiç yoksa ne olur? Dosyayı ekleyen commit'in ebeveynine yolla reset yapınca denedim: dosya index'ten çıktı ama diskte kaldı, <code>git status -s</code> iki satır yazdı: <code>D  b.txt</code> ve <code>?? b.txt</code>. Yani bir sonraki commit dosyayı siler, disk ise onu takip edilmeyen dosya olarak görür.</p><p>Üçüncü komuttan sonra üç kutunun <b>üçü de</b> farklı: HEAD v3, index v1, disk v3. <code>MM</code>: index HEAD'den farklı (sol), disk index'ten farklı (sağ). Şimdi commit atsan, diskte hiç görmediğin bir hâli, "dosyayı v1'e döndür" değişikliğini commit'lerdin.</p></div></details></div>
+<div class="kutu"><b>Kaynakta düzelttiğim yer</b><p>Pro Git 7.7'de <code>git reset eb43bf file.txt</code> komutunun şeklinin başlığı "Soft reset with a path to a specific commit" diyor. Komut seçeneksiz olduğu için <b>mixed</b>'dir; Deney 3'ün ilk satırı da Git'in yolla soft reset'i reddettiğini gösteriyor. Şekildeki kutular doğru, yalnızca başlık yanlış.</p></div>
+<div class="kutu"><b>Eski kaynaklarda göreceksin</b><p>Git 2.23 öncesi yazılarda dosya düzeyindeki işler <code>reset</code> ve <code>checkout</code> ile yapılır. Karşılıkları: <code>git reset dosya</code> = <code>git restore --staged dosya</code>; <code>git reset X dosya</code> = <code>git restore --staged --source=X dosya</code>; <code>git checkout X -- dosya</code> = <code>git restore --staged --worktree --source=X dosya</code>. Sonuncusu diski de ezer ve sormaz, <code>reset --hard</code> kadar tehlikelidir. Pro Git'in tablosunda "WD Safe?" sütunu bu yüzden <b>NO</b> der.</p></div>
+</div></section>
+
+<section id="kullanim"><div class="w"><h2>Ne zaman hangisi?</h2>
+<p class="lead">Soft geçmişi yeniden yazmak, mixed add'i geri almak, hard diski de hedef commit'e eşitlemek içindir.</p>
+<h3>Soft ile commit'leri birleştirmek</h3>
+<p>Yol haritasındaki deney bu: <code>rebase -i</code> olmadan geçmişi düzenlemek. Arka arkaya gelen son birkaç commit'i tek commit yapmak istediğinde <code>reset --soft</code>, dalı birleştirmek istediğin ilk commit'in ebeveynine taşır. Index o anki son hâli taşıdığı için tek bir <code>git commit</code>, aradaki her şeyi tek fotoğrafa çevirir.</p>
+<div class="deney"><h4>Deney 4: üç dağınık commit'i tek commit yap</h4>
+<p><b>Önce tahmin et:</b> <code>reset --soft HEAD~3</code> sonrasında <code>git status -s</code> ne gösterir? Yeni commit'in dosya ağacı (tree), eski üç commit'in sonuncusununkiyle aynı mı olur?</p>
+<pre class="komut">echo 'public class Sepet {}' > Sepet.java && git add . && git commit -qm 'WIP'
+echo '// toplam eklenecek' >> Sepet.java && git commit -qam 'oops'
+echo 'test' > SepetTest.java && git add . && git commit -qm 'testi unuttum'
+git log --oneline
+git reset --soft HEAD~3
+git status -s
+git commit -qm 'Sepet sinifi ve testi'
+git log --oneline
+git rev-parse 'HEAD^{tree}' 'HEAD@{2}^{tree}'</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ git log --oneline
+0e910a3 testi unuttum
+ec0dcbe oops
+1b31479 WIP
+db6fbc7 v3 yaz
+...
+$ git reset --soft HEAD~3
+$ git status -s
+<u>A  Sepet.java</u>
+<u>A  SepetTest.java</u>
+$ git commit -qm 'Sepet sinifi ve testi'
+$ git log --oneline
+<u>6648afe Sepet sinifi ve testi</u>
+db6fbc7 v3 yaz
+065686d v2 yaz
+878f5db v1 yaz
+$ git rev-parse 'HEAD^{tree}' 'HEAD@{2}^{tree}'
+<u>c8a100bf8c53c29b81a61bfa704acb5567c01c79</u>
+<u>c8a100bf8c53c29b81a61bfa704acb5567c01c79</u></pre><p>Reset'ten sonra iki dosya da sol sütunda <code>A</code>: dal, dosyaların hiç olmadığı v3 commit'ine döndü, index ise son hâli tutuyor. <code>HEAD@{2}</code> burada "testi unuttum" commit'i (0: yeni commit, 1: reset). İki tree hash'i aynı: <b>dosyalar birebir aynı, yalnızca tarih değişti</b>.</p></div></details></div>
+<div class="tb"><table class="stack"><thead><tr><th>İstediğin</th><th>Araç</th><th>Neden o</th></tr></thead><tbody>
+<tr><td>Yalnızca son commit'i düzelt</td><td><code>commit --amend</code></td><td>Tek adım; soft reset + commit'in kısayolu</td></tr>
+<tr><td>Son N commit'i tek commit yap</td><td><code>reset --soft HEAD~N</code></td><td>Conflict çıkamaz, çünkü hiçbir yama yeniden uygulanmaz</td></tr>
+<tr><td>Ortadaki bir commit'i sil, sırasını değiştir, ikisini birleştir</td><td><code>rebase -i</code></td><td>Reset yalnızca uçtan keser; ortaya dokunamaz</td></tr>
+<tr><td>Push'lanmış, başkalarının çektiği hatayı geri al</td><td><code>git revert</code></td><td>Tarihi yeniden yazmaz, tersini yapan <b>yeni</b> bir commit ekler</td></tr></tbody></table></div>
+<p>Son satır önemli. Reset de rebase gibi tarihi yeniden yazar: push'lanmış bir dalı geri alırsan sonraki push reddedilir, zorlarsan Pazartesiki "iki B" karmaşası ekip arkadaşına geçer. Paylaşılan dalda geri almanın yolu revert'tür.</p>
+<h3>Hard neyi siler, neyi silmez?</h3>
+<div class="deney"><h4>Deney 5: hard'ın gerçek sınırı</h4>
+<p>Üç farklı durumda dosya hazırlayacağız: hiç takip edilmeyen, add edilip sonra yeniden değiştirilen ve add edilmemiş bir değişiklik.</p>
+<p><b>Önce tahmin et:</b> <code>git switch</code> çalışır mı? <code>reset --hard</code> sonrasında <code>taslak.txt</code>, <code>notlar.txt</code> ve <code>dosya.txt</code>'nin hangisi kalır? Kaybolanlardan hangisi geri getirilebilir?</p>
+<pre class="komut">echo 'yarim kalan is' > taslak.txt
+echo 'eklendi' > notlar.txt && git add notlar.txt
+echo 'eklendikten sonra yazildi' >> notlar.txt
+echo 'kaydedilmedi' > dosya.txt
+git status -s
+git switch --detach HEAD~2
+git reset --hard
+git status -s
+ls
+git fsck --lost-found
+cat .git/lost-found/other/*</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ git status -s
+ M dosya.txt
+AM notlar.txt
+?? taslak.txt
+$ git switch --detach HEAD~2
+<u>error: Your local changes to the following files would be overwritten by checkout:</u>
+	dosya.txt
+Please commit your changes or stash them before you switch branches.
+Aborting
+$ git reset --hard
+HEAD is now at 6648afe Sepet sinifi ve testi
+$ git status -s
+?? taslak.txt
+$ ls
+Sepet.java
+SepetTest.java
+dosya.txt
+<u>taslak.txt</u>
+$ git fsck --lost-found
+<u>dangling blob cacf7f8451a110b3f17962675be7f6ea490bc45a</u>
+dangling commit 0e910a3d7f388c8991e492d936f35234b8d95ccc
+$ cat .git/lost-found/other/*
+<u>eklendi</u></pre><p><b>switch durdu</b>, çünkü <code>dosya.txt</code> iki commit arasında farklı ve sende kaydedilmemiş bir değişiklik var. Reset aynı durumda hiçbir şey sormadı.</p><p>Hard'dan sonra tek tek:</p><ul><li><code>taslak.txt</code> <b>kaldı</b>. Hard yalnızca index'teki ve hedef commit'teki yolları yazar; hedefte o yolda dosya yoksa takip edilmeyen dosyaya dokunmaz. (Onları <code>git clean</code> siler.) Hedefte aynı yolda dosya varsa ne olduğu aşağıdaki kutuda.</li><li><code>notlar.txt</code> <b>diskten de silindi</b>. Index'te vardı, HEAD'de yoktu; "index'i HEAD'e benzet" onu index'ten, "diski index'e benzet" diskten çıkardı.</li><li><code>dosya.txt</code>'deki "kaydedilmedi" <b>gitti</b> ve geri gelmez: Git o içeriği hiç görmedi.</li></ul><p>Ama <code>add</code> edilmiş "eklendi" satırı geri geldi. <code>git add</code>, commit'i beklemeden blob'u <code>.git/objects</code>'e yazar. Reset index'teki satırı sildi, blob ise sahipsiz (<b>dangling</b>) kaldı ve <code>fsck</code> onu buldu. Add'den sonra eklenen satır ise yok. Listedeki dangling commit, Deney 4'te terk ettiğimiz "testi unuttum". Reflog onu hâlâ gösterdiği hâlde listelendi, çünkü <code>--lost-found</code> reflog'u yok sayar; düz <code>git fsck</code> aynı commit'i göstermez (ayrı bir depoda denedim).</p></div></details></div>
+<div class="kutu tuzak"><b>Hard takipsiz dosyayı da ezebilir</b><p>Dosyayı ekleyen commit'ten bir geri gittim, aynı adla takip edilmeyen bir dosya yazdım ve ileri döndüm:</p><pre>$ git reset -q --hard HEAD~           # b.txt'yi ekleyen commit'ten geri
+$ echo 'takipsiz onemli' > b.txt
+$ git status -s
+?? b.txt
+$ git reset --hard 'HEAD@{1}'
+HEAD is now at 97d2e04 B ekle
+$ cat b.txt
+<u>gizli</u>
+$ git fsck --lost-found
+                                        <i>(boş)</i></pre><p>Hedef commit'te <code>b.txt</code> vardı; hard diskteki takipsiz dosyanın üstüne yazdı ve hiç sormadı. İçerik hiç add edilmediği için <code>fsck</code> de bulamadı. <code>git switch</code> aynı durumda "untracked working tree files would be overwritten" diyerek durur.</p></div>
+<p>Buradan pratik bir alışkanlık çıkar: emin olmadığın bir işten önce <code>git add -A</code> ya da <code>git stash</code> de. İkisi de içeriği nesne veritabanına yazar ve en kötü durumda <code>fsck</code> ile bulunur. Hiç add edilmemiş iş için tek umudun editörünün yerel geçmişidir (IntelliJ'de <i>Local History</i>).</p>
+<details class="derin"><summary>Derine in: reset --keep, hard'ın güvenli kardeşi</summary><div><p><code>--keep</code> da dalı taşır, index'i ve diski yeni commit'e göre yazar. Fark şu: kaydedilmemiş değişikliğin olan bir dosya iki commit arasında da farklıysa durur; değilse değişikliğine dokunmadan bırakır. Dört commit'lik bir depoda <code>dosya.txt</code>'yi değiştirip denedim:</p><pre>$ git reset --keep HEAD~1        # son commit dosya.txt'ye dokunmamıştı
+$ git status -s
+ M dosya.txt                      # değişiklik yerinde, commit gitti
+$ git reset --keep HEAD~2        # bu kez dosya.txt iki commit arasında farklı
+error: Entry 'dosya.txt' not uptodate. Cannot merge.
+fatal: Could not reset index file to revision 'HEAD~2'.</pre><p>Yani "son commit'i at ama yarım işim kalsın" için <code>--hard</code> yerine <code>--keep</code> kullan. Kaydedilmemiş bir değişikliği ezecekse durur. Vaka 1'de işine yarayacak.</p></div></details>
+</div></section>
+
+<section id="nesne"><div class="w"><h2>.git/objects içinde ne var?</h2>
+<p class="lead">Git, anahtarı içeriğin kendi hash'i olan bir anahtar-değer deposudur. Üç ağacın hepsi bu depodaki nesnelere işaret eder.</p>
+<p>Pazartesi blob, tree ve commit'i <code>cat-file</code> ile açmıştın. Bugün bir adım aşağı iniyoruz: bu nesneler diskte nerede durur ve adları nereden gelir? (Pro Git 10.1–10.3, hızlı geçiş.)</p>
+<p><b>Porcelain ve plumbing.</b> Her gün kullandığın <code>add</code>, <code>commit</code>, <code>switch</code> "porselen" komutlardır. Altında betiklerden çağrılmak için yazılmış "tesisat" komutları var: <code>hash-object</code>, <code>cat-file</code>, <code>ls-files</code>, <code>update-index</code>, <code>write-tree</code>, <code>commit-tree</code>, <code>update-ref</code>. <code>git commit</code> kabaca şunu yapar: index'ten tree'leri yaz (<code>write-tree</code>), tree ve ebeveynle commit nesnesi yaz (<code>commit-tree</code>), dalı ona taşı (<code>update-ref</code>).</p>
+<div class="deney"><h4>Deney 6: bir commit'i nesnelerine ayır</h4>
+<p><b>Önce tahmin et:</b> yeni bir depoda <code>git add</code> yaptın, henüz commit yok. <code>.git/objects</code> içinde dosya var mı?</p>
+<pre class="komut">cd ..
+git init ic-yapi && cd ic-yapi
+find .git/objects -type f
+echo 'merhaba' > selam.txt
+git add selam.txt
+find .git/objects -type f
+git cat-file -t e995d8e
+git cat-file -p e995d8e
+git ls-files -s</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ find .git/objects -type f
+$ git add selam.txt
+$ find .git/objects -type f
+<u>.git/objects/e9/95d8e1c89654fd0a6453c2da61fb6e9da262e6</u>
+$ git cat-file -t e995d8e
+blob
+$ git cat-file -p e995d8e
+merhaba
+$ git ls-files -s
+100644 <u>e995d8e1c89654fd0a6453c2da61fb6e9da262e6</u> 0	selam.txt</pre><p>Commit yokken nesne var: <b>add, blob'u hemen yazar</b>. Deney 5'te "eklendi"yi kurtarabilmemizin sebebi buydu. Klasör adı hash'in ilk 2 karakteri, dosya adı kalan 38'i. Index satırı da tam bu hash'i gösteriyor.</p><p>Hash'in Pazartesiki <code>oku.txt</code> ile aynı olduğuna dikkat et: içerik aynı ("merhaba" ve satır sonu), o hâlde ad da aynı. Hangi bilgisayarda, hangi depoda olursa olsun.</p></div></details>
+<p><b>Önce tahmin et:</b> içinde <code>src/A.java</code> da olan ilk commit'ten sonra kaç nesne olur ve her biri ne türdendir?</p>
+<pre class="komut">mkdir src && echo 'class A {}' > src/A.java
+git add . && git commit -qm 'Ilk commit'
+find .git/objects -type f
+git cat-file -p HEAD
+git cat-file -p 'HEAD^{tree}'
+git cat-file -p 'HEAD:src'
+printf 'blob 8\0merhaba\n' | sha1sum</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ find .git/objects -type f
+.git/objects/e9/95d8e1c...   <i>blob: merhaba</i>
+.git/objects/a8/69c2849...   <i>blob: class A {}</i>
+.git/objects/b8/3b2d230...   <i>tree: src klasörü</i>
+.git/objects/37/a13b9a6...   <i>tree: kök klasör</i>
+.git/objects/6d/c147a7d...   <i>commit</i>
+$ git cat-file -p HEAD
+tree <u>37a13b9a68a5e83dd076b36c6a02fe0006a7a7ee</u>
+author Onur &lt;o@example.com&gt; 1797412685 +0000
+committer Onur &lt;o@example.com&gt; 1797412685 +0000
+
+Ilk commit
+$ git cat-file -p 'HEAD^{tree}'
+100644 blob e995d8e1c89654fd0a6453c2da61fb6e9da262e6	selam.txt
+040000 <u>tree</u> b83b2d230f4af0992ac20b9ad2db74ea78dd6d58	src
+$ git cat-file -p 'HEAD:src'
+100644 blob a869c28495266ce277963307009946887ad25470	A.java
+$ printf 'blob 8\0merhaba\n' | sha1sum
+<u>e995d8e1c89654fd0a6453c2da61fb6e9da262e6</u>  -</pre><p>Beş nesne: iki blob, iki tree (her klasöre bir tree; <code>src</code> kök tree'nin içinde <code>040000 tree</code> satırı olarak durur) ve bir commit. Sağdaki açıklamaları ben ekledim, <code>find</code> yalnızca yolları yazar.</p><p>Son satır adın nereden geldiğini kanıtlıyor: Git, içeriğin önüne <code>tür boyut\0</code> başlığını koyar ve hepsinin SHA-1'ini alır. "merhaba" ve satır sonu 8 bayttır. Başlıktaki tür sayesinde aynı baytlar blob ve tree olarak farklı ad alır.</p></div></details></div>
+<p><b>Sınırı.</b> Bu "her nesne ayrı dosya" hâli yeni nesneler içindir. <code>git gc</code> çalışınca ya da depo klonlanınca nesneler packfile'lara toplanır ve <code>find .git/objects -type f</code> artık onları tek tek göstermez. <code>cat-file</code> yine çalışır; nesnenin adı ve içeriği değişmez, yalnızca diskteki yeri.</p>
+<p><b>Bedeli.</b> İçerikten ad üretmek iki şey kazandırır: aynı içerik bir kez saklanır ve tek bir bayt bozulsa ad tutmaz, bozulma fark edilir. Karşılığında hiçbir nesne yerinde değiştirilemez. <code>src/A.java</code>'ya tek satır eklersen yeni bir blob, onu gösteren yeni bir <code>src</code> tree'si, onu gösteren yeni bir kök tree ve yeni bir commit gerekir. Aynı depoda denedim: tek satırlık commit'ten sonra nesne sayısı 5'ten 9'a çıktı. Değişiklik, kökten o dosyaya giden yol boyunca yukarı yayılır; yandaki <code>selam.txt</code> hiç kopyalanmaz.</p>
+<div class="kutu"><b>Windows'ta</b><p><code>'HEAD^{tree}'</code>'yi tırnakla yaz: Git Bash'te zararsızdır, PowerShell'de ve zsh'de tırnaksız bozulur. CMD'de <code>^</code> kaçış karakteri olduğu için <code>HEAD^^{tree}</code> yazman gerekir. Git Bash, <code>add</code> sırasında "LF will be replaced by CRLF" uyarısı verebilir; hash'i değiştirmez, çünkü depoya LF hâli yazılır.</p></div>
+<details class="derin"><summary>Derine in: nesne dosyasının içi ve dördüncü nesne türü</summary><div><p>Nesne dosyası düz metin değil, zlib ile sıkıştırılmış "başlık + içerik"tir. Python ile açtım (Windows'ta <code>python</code> yaz):</p><pre>$ python3 -c "import zlib;print(zlib.decompress(open('.git/objects/e9/95d8e1c89654fd0a6453c2da61fb6e9da262e6','rb').read()))"
+b'<u>blob 8\x00</u>merhaba\n'</pre><p>Dördüncü tür <b>tag</b> nesnesidir. Hafif etiket (<code>git tag ad</code>) yalnızca bir ref'tir ve doğrudan commit'i gösterir. <code>-a</code> ile açılan etiket ise etiketleyeni, tarihi ve mesajı taşıyan ayrı bir nesne yazar:</p><pre>$ git tag -a v1.0 -m 'Ilk surum'
+$ git cat-file -t v1.0
+<u>tag</u>
+$ git cat-file -p v1.0
+object 9c6dbf2c015bff51d1b106759604cb2cea4ac677
+type commit
+tag v1.0
+tagger Onur &lt;o@example.com&gt; 1797412585 +0000
+$ git tag hafif
+$ git cat-file -t hafif
+commit</pre><p>SHA-1 hakkında: 2017'de iki farklı PDF'in aynı SHA-1'i ürettiği gösterildi. Git o yıldan beri bu saldırı türünü algılayan güçlendirilmiş bir SHA-1 kullanıyor; <code>git init --object-format=sha256</code> ile SHA-256'lı depo da açılabiliyor. Bu derste gördüğün her şey iki biçimde de aynı, yalnızca hash'ler 64 karakter olur.</p></div></details>
+<details class="derin"><summary>Derine in: HEAD neden "symbolic ref"?</summary><div><p>Dal dosyası bir hash içerir; <code>.git/HEAD</code> ise çoğu zaman hash değil başka bir ref'in adını içerir: <code>ref: refs/heads/main</code>. Bu "başka bir işaretçiyi gösteren işaretçi"ye symbolic ref denir. Elle düzenlemek yerine <code>git symbolic-ref HEAD</code> okur, <code>git update-ref</code> dal dosyasını güvenle yazar.</p><p>Reset'in birinci adımını bununla yeniden oku: Git HEAD dosyasına dokunmaz, HEAD'in gösterdiği <code>refs/heads/main</code> dosyasına yeni hash'i yazar. <code>switch</code> ise yalnızca HEAD dosyasını değiştirir. İkisi de birer satırlık dosya yazımı.</p></div></details>
+</div></section>
+
+<section id="lifecycle"><div class="w"><h2>Maven: phase bir sıradır, işi goal yapar</h2>
+<p class="lead">Lifecycle, sırası sabit bir phase listesidir. Phase'in kendisi hiçbir iş yapmaz; işi ona bağlanmış plugin goal'leri yapar.</p>
+<p>Maven'ın üç yerleşik lifecycle'ı var: <b>default</b> (derleme, test, paketleme, kurulum), <b>clean</b> (önceki çıktıyı silme) ve <b>site</b> (proje sitesi). Üç kavramı birbirinden ayır:</p>
+<div class="uc"><div class="kutu"><b>Lifecycle</b><p>Sıralı phase listesi. Default lifecycle'da 23 phase var, <code>validate</code>'ten <code>deploy</code>'a.</p></div><div class="kutu"><b>Phase</b><p>Listede bir durak. <b>Bir phase'i çağırmak, ondan önceki bütün phase'leri de sırayla çalıştırmak</b> demektir.</p></div><div class="kutu"><b>Goal</b><p>Bir plugin'in tek bir işi: <code>compiler:compile</code>, <code>surefire:test</code>. Bir phase'e bağlanır ya da tek başına çağrılır.</p></div></div>
+<p>Hangi goal hangi phase'e bağlı? Bunu <code>&lt;packaging&gt;</code> belirler. <code>jar</code> paketlemesi (yazmazsan varsayılan budur) sekiz goal bağlar; <code>pom</code> paketlemesi yalnızca ikisini. Bağı olmayan phase sırası gelince çalışır ama hiçbir şey yapmaz.</p>
+<p>Plan sorusunun cevabı bu yüzden iki katmanlı: <code>mvn install</code>, default lifecycle'ın <code>install</code>'a kadarki <b>22 phase'ini</b> sırayla geçer. Bunlardan jar projesinde yalnızca yedisinde iş yapılır. <code>clean</code> başka bir lifecycle'da olduğu için <b>çalışmaz</b>.</p>
+<div class="deney"><h4>Deney 7: install'ın içi ve doğrudan çağrılan goal</h4>
+<p>Boş bir Maven projesi kuruyoruz. Wrapper'ı deneyler deponun kopyasından alıyoruz; yol sende farklıysa düzelt. Maven deneyi JDK'ya pek bağlı değil; çıktıları JDK 21 ile aldığım için POM'da <code>release 21</code> var, JDK 25 de buna göre derler.</p>
+<p><b>Önce tahmin et:</b> <code>validate</code> hangi plugin'leri çalıştırır? <code>install</code> kaç plugin goal'ü çalıştırır, hangi sırayla?</p>
+<pre class="komut">cd ..
+mkdir maven-deneme && cd maven-deneme
+cp -r ~/projects/backend-maratonu-deneyler/{mvnw,mvnw.cmd,.mvn} .
+cat > pom.xml &lt;&lt;'EOF'
+&lt;project&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;groupId&gt;deney&lt;/groupId&gt;
+  &lt;artifactId&gt;merhaba&lt;/artifactId&gt;
+  &lt;version&gt;1.0&lt;/version&gt;
+  &lt;properties&gt;
+    &lt;maven.compiler.release&gt;21&lt;/maven.compiler.release&gt;
+    &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;
+  &lt;/properties&gt;
+&lt;/project&gt;
+EOF
+mkdir -p src/main/java/deney
+echo 'package deney; public class Merhaba {}' > src/main/java/deney/Merhaba.java
+./mvnw validate
+./mvnw install
+./mvnw help:describe -Dcmd=install</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ ./mvnw validate
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] ------------------------------------------------------------------------
+[INFO] <u>BUILD SUCCESS</u>
+$ ./mvnw install
+[INFO] --- <u>resources:3.4.0:resources</u> (default-resources) @ merhaba ---
+[INFO] --- <u>compiler:3.15.0:compile</u> (default-compile) @ merhaba ---
+[INFO] Compiling 1 source file with javac [debug release 21] to target/classes
+[INFO] --- <u>resources:3.4.0:testResources</u> (default-testResources) @ merhaba ---
+[INFO] --- <u>compiler:3.15.0:testCompile</u> (default-testCompile) @ merhaba ---
+[INFO] No sources to compile
+[INFO] --- <u>surefire:3.5.4:test</u> (default-test) @ merhaba ---
+[INFO] No tests to run.
+[INFO] --- <u>jar:3.5.0:jar</u> (default-jar) @ merhaba ---
+[INFO] Building jar: .../maven-deneme/target/merhaba-1.0.jar
+[INFO] --- <u>install:3.1.4:install</u> (default-install) @ merhaba ---
+[INFO] Installing .../maven-deneme/target/merhaba-1.0.jar to ~/.m2/repository/deney/merhaba/1.0/merhaba-1.0.jar
+$ ./mvnw help:describe -Dcmd=install
+It is a part of the lifecycle for the POM packaging 'jar'. This lifecycle includes the following phases:
+* validate: <u>Not defined</u>
+* initialize: Not defined
+* generate-sources: Not defined
+* process-sources: Not defined
+* generate-resources: Not defined
+* process-resources: org.apache.maven.plugins:maven-resources-plugin:3.4.0:resources
+* compile: org.apache.maven.plugins:maven-compiler-plugin:3.15.0:compile
+* process-classes: Not defined
+* generate-test-sources: Not defined
+* process-test-sources: Not defined
+* generate-test-resources: Not defined
+* process-test-resources: org.apache.maven.plugins:maven-resources-plugin:3.4.0:testResources
+* test-compile: org.apache.maven.plugins:maven-compiler-plugin:3.15.0:testCompile
+* process-test-classes: Not defined
+* test: org.apache.maven.plugins:maven-surefire-plugin:3.5.4:test
+* prepare-package: Not defined
+* package: org.apache.maven.plugins:maven-jar-plugin:3.5.0:jar
+* pre-integration-test: Not defined
+* integration-test: Not defined
+* post-integration-test: Not defined
+* verify: Not defined
+* install: org.apache.maven.plugins:maven-install-plugin:3.1.4:install
+* deploy: org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy</pre><p><code>validate</code> başarılı oldu ama tek bir plugin çalışmadı: o phase'e bağlı goal yok. <code>install</code> 7 goal çalıştırdı; <code>help:describe</code> listesinde "Not defined" olmayan satırlar tam olarak bunlar ve aynı sırada. Her satırdaki <code>plugin:sürüm:goal (execution id)</code> kalıbına dikkat et: <code>default-compile</code> gibi id'ler, goal'ün paketleme tarafından bağlandığını söyler.</p><p>Install'ın sonucu <code>~/.m2/repository</code> altına kopyalanan jar'dır. Senin makinendeki başka bir proje artık <code>deney:merhaba:1.0</code>'a bağımlılık olarak erişebilir. Başkasının erişmesi için <code>deploy</code> gerekir.</p></div></details>
+<p><b>Önce tahmin et:</b> <code>clean jar:jar</code>'da <code>jar:jar</code> bir goal; ondan önceki phase'ler çalışır mı, jar'da ne olur? <code>package clean</code> sırayla yazıldığında sonunda <code>target</code> klasörü kalır mı?</p>
+<pre class="komut">./mvnw clean jar:jar
+./mvnw package clean
+ls target</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ ./mvnw clean jar:jar
+[INFO] --- clean:3.2.0:clean (default-clean) @ merhaba ---
+[INFO] Deleting .../maven-deneme/target
+[INFO] --- jar:3.5.0:jar (<u>default-cli</u>) @ merhaba ---
+[WARNING] <u>JAR will be empty - no content was marked for inclusion!</u>
+[INFO] Building jar: .../maven-deneme/target/merhaba-1.0.jar
+$ ./mvnw package clean
+[INFO] --- resources:3.4.0:resources (default-resources) @ merhaba ---
+[INFO] --- compiler:3.15.0:compile (default-compile) @ merhaba ---
+...
+[INFO] --- jar:3.5.0:jar (default-jar) @ merhaba ---
+[INFO] Building jar: .../maven-deneme/target/merhaba-1.0.jar
+[INFO] --- clean:3.2.0:clean (default-clean) @ merhaba ---
+[INFO] <u>Deleting .../maven-deneme/target</u>
+$ ls target
+ls: cannot access 'target': No such file or directory</pre><p>Doğrudan çağrılan goal yalnızca kendisini çalıştırır; önceki phase'ler çalışmaz. Execution id'si de <code>default-cli</code> oldu: "komut satırından geldim". Derleme olmadığı için Maven boş bir jar üretti ve yalnızca bir uyarıyla geçti. <code>clean</code> olmasaydı <code>target/classes</code>'ta ne kaldıysa onu paketlerdi; yani <b>eski</b> kodu.</p><p>Komut satırındaki sözcükler soldan sağa çalışır. <code>package clean</code> önce jar'ı üretti, sonra sildi. Doğru sıra her zaman <code>clean</code> önce.</p></div></details></div>
+<div class="tb"><table class="stack"><thead><tr><th>Ne istiyorsun</th><th>Komut</th></tr></thead><tbody>
+<tr><td>Yalnızca derlensin</td><td><code>mvn compile</code></td></tr>
+<tr><td>Birim testleri koşsun</td><td><code>mvn test</code></td></tr>
+<tr><td>Jar dosyası</td><td><code>mvn package</code></td></tr>
+<tr><td>Ne istediğinden emin değilsin</td><td><code>mvn verify</code>: package + varsa entegrasyon testleri ve kalite kontrolleri. Kılavuzun önerisi bu</td></tr>
+<tr><td>Başka yerel projen bu jar'ı kullanacak</td><td><code>mvn install</code></td></tr>
+<tr><td>CI'da temiz derleme ve yayın</td><td><code>mvn clean deploy</code></td></tr></tbody></table></div>
+<div class="kutu tuzak"><b>Tire içeren phase'leri komut satırından çağırma</b><p><code>pre-*</code>, <code>post-*</code>, <code>process-*</code> phase'leri ara adımlardır. En tehlikelisi <code>mvn integration-test</code>: Maven 3'te <code>post-integration-test</code> çalışmaz, test için ayağa kaldırılan sunucu ya da Docker konteyneri açık kalır, raporlar oluşmaz. Entegrasyon testi için her zaman <code>verify</code> çağır. (Bu uyarı kılavuzda; sebebini sıradan çıkarabilirsin.)</p></div>
+<p><b>Bedeli ve alternatifi.</b> Sabit lifecycle sayesinde hiç görmediğin bir Maven projesinde de <code>mvn verify</code> doğru şeyi yapar; Gradle'da ise görev grafiğini proje kendi build betiğinde tanımlar: daha esnek, ama yabancı bir projede neyin hangi sırayla çalıştığını o betiği okuyarak öğrenirsin. Bedeli şu: sıradaki bir adımı atlayamazsın, yalnızca plugin'in kendi bayrağıyla kapatabilirsin (<code>-DskipTests</code> testleri çalıştırmaz ama derler).</p>
+<details class="derin"><summary>Derine in: Maven 4'te değişenler</summary><div><p>Maven 4'te her phase'in bir <code>before:</code> ve <code>after:</code> eşi var (<code>pre-</code>/<code>post-</code> adları hâlâ çalışıyor) ve bunlar phase'le birlikte her zaman çalışıyor. Sonuçları kılavuza göre:</p><ul><li><code>mvn integration-test</code> artık <code>post-integration-test</code>'e bağlı goal'leri de çalıştırıyor. Yukarıdaki tuzak kapanıyor.</li><li><code>mvn compile</code>, <code>process-classes</code>'a bağlı goal'leri de çalıştırıyor.</li><li>Jar projesinde <code>mvn prepare-package</code> jar'ı zaten üretiyor; Maven 3 bunu ancak <code>package</code>'da yapar.</li><li>Aynı plugin'i <code>&lt;plugins&gt;</code> içinde iki kez yazmak Maven 3'te uyarı, Maven 4'te build hatası.</li></ul><p>Maven 4'ü çalıştırmadım; bu liste kılavuzun sürüm notlarından. Yol haritası ve deneyler deposu Maven 3.9 kullanıyor. Eski ve yeni kaynakları okurken bu farkları aklında tut.</p></div></details>
+</div></section>
+
+<section id="pom"><div class="w"><h2>POM: yazdığın, çalışanın küçük bir parçası</h2>
+<p class="lead">On satırlık POM'un arkasında yüzlerce satırlık bir varsayılan var. Maven'ın gerçekte okuduğu ikisinin birleşimidir: effective POM.</p>
+<p>Bir POM'da zorunlu olan yalnızca <code>modelVersion</code> ve üç koordinattır: <code>groupId:artifactId:version</code>. Geri kalan her şey üç katmandan gelir:</p>
+<ol><li><b>Super POM.</b> Maven'ın içine gömülü, her POM'un görünmez en üst atası. Klasör düzenini (<code>src/main/java</code>, <code>target</code>), Maven Central adresini ve jar adını o belirler.</li><li><b>Parent POM'lar.</b> <code>&lt;parent&gt;</code> ile kendi atanı eklersen onun ayarları da miras kalır. <code>dependencies</code>, plugin listeleri, plugin ayarları, kaynak klasörleri birleştirilir; aynı ayar iki yerde varsa çocuğunki kazanır.</li><li><b>Paketlemenin lifecycle bağları.</b> Deney 7'deki plugin'ler ve sürümleri, kullandığın Maven sürümüyle gelir.</li></ol>
+<p>Bu birleştirme sırasının ince bir sonucu var: <b><code>${...}</code> değişkenleri birleştirmeden sonra çözülür</b>. Parent bir değişkeni kullanıp çocuk onu yeniden tanımlarsa, çözülen değer çocuğunkidir.</p>
+<div class="deney"><h4>Deney 8: effective POM ve parent'tan gelen değişken</h4>
+<p><b>Önce tahmin et:</b> 10 satırlık POM'un effective hâli kaç satır olur? İçinde Maven Central adresi ve <code>maven-compiler-plugin</code>'in sürümü var mı, sen hiç yazmadığın hâlde?</p>
+<pre class="komut">./mvnw -q help:effective-pom -Doutput=efektif.xml
+wc -l pom.xml efektif.xml
+grep -n -A1 "&lt;url&gt;\|&lt;sourceDirectory&gt;\|&lt;finalName&gt;\|maven-compiler-plugin" efektif.xml</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ wc -l pom.xml efektif.xml
+  10 pom.xml
+ <u>238</u> efektif.xml
+$ grep -n -A1 ... efektif.xml
+29:      <u>&lt;url&gt;https://repo.maven.apache.org/maven2&lt;/url&gt;</u>
+30-    &lt;/repository&gt;
+39:      &lt;url&gt;https://repo.maven.apache.org/maven2&lt;/url&gt;
+40-    &lt;/pluginRepository&gt;
+43:    &lt;sourceDirectory&gt;.../maven-deneme/<u>src/main/java</u>&lt;/sourceDirectory&gt;
+44-    &lt;scriptSourceDirectory&gt;.../maven-deneme/src/main/scripts&lt;/scriptSourceDirectory&gt;
+59:    &lt;finalName&gt;<u>merhaba-1.0</u>&lt;/finalName&gt;
+60-    &lt;pluginManagement&gt;
+128:        &lt;artifactId&gt;maven-compiler-plugin&lt;/artifactId&gt;
+129-        &lt;version&gt;<u>3.15.0</u>&lt;/version&gt;</pre><p>10 satır 238 oldu. Depo adresi ve klasörler Super POM'dan, <code>finalName</code> <code>artifactId-version</code> kalıbından, plugin sürümleri Maven 3.9.16'nın varsayılan bağlarından geldi. <code>src/main/java</code> bir kural değil, Super POM'daki bir ayar; istersen ezebilirsin.</p><p>Effective POM'a "bu ayar nereden geliyor?" sorusu olduğunda bakarsın. Okuması uzun, <code>grep</code> ile aramak yeter.</p></div></details>
+<p>Şimdi Spring Boot'un yaptığını küçük ölçekte kuralım: parent, derleme sürümünü bir değişkenden alıyor; çocuk yalnızca değişkeni değiştiriyor. Parent aynı zamanda <code>&lt;modules&gt;</code> ile çocuğu da derliyor.</p>
+<p><b>Önce tahmin et:</b> <code>sepet</code>'in effective POM'unda <code>maven.compiler.release</code> 17 mi, 21 mi? <code>install</code> sırasında <code>aile</code> projesinde hangi goal'ler çalışır?</p>
+<pre class="komut">cd ..
+mkdir -p aile/sepet/src/main/java/deney && cd aile
+cp -r ../maven-deneme/{mvnw,mvnw.cmd,.mvn} .
+cat > pom.xml &lt;&lt;'EOF'
+&lt;project&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;groupId&gt;deney&lt;/groupId&gt;
+  &lt;artifactId&gt;aile&lt;/artifactId&gt;
+  &lt;version&gt;1.0&lt;/version&gt;
+  &lt;packaging&gt;pom&lt;/packaging&gt;
+  &lt;modules&gt;
+    &lt;module&gt;sepet&lt;/module&gt;
+  &lt;/modules&gt;
+  &lt;properties&gt;
+    &lt;java.surumu&gt;17&lt;/java.surumu&gt;
+    &lt;maven.compiler.release&gt;${java.surumu}&lt;/maven.compiler.release&gt;
+    &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;
+  &lt;/properties&gt;
+&lt;/project&gt;
+EOF
+cat > sepet/pom.xml &lt;&lt;'EOF'
+&lt;project&gt;
+  &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+  &lt;parent&gt;
+    &lt;groupId&gt;deney&lt;/groupId&gt;
+    &lt;artifactId&gt;aile&lt;/artifactId&gt;
+    &lt;version&gt;1.0&lt;/version&gt;
+  &lt;/parent&gt;
+  &lt;artifactId&gt;sepet&lt;/artifactId&gt;
+  &lt;properties&gt;
+    &lt;java.surumu&gt;21&lt;/java.surumu&gt;
+  &lt;/properties&gt;
+&lt;/project&gt;
+EOF
+echo 'package deney; public class Sepet {}' > sepet/src/main/java/deney/Sepet.java
+./mvnw -q help:effective-pom -pl sepet -Doutput=efektif.xml
+grep -n "&lt;groupId&gt;deney\|&lt;version&gt;1.0\|java.surumu\|compiler.release" sepet/efektif.xml
+./mvnw install</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ grep -n ... sepet/efektif.xml
+16:    &lt;groupId&gt;deney&lt;/groupId&gt;
+18:    &lt;version&gt;1.0&lt;/version&gt;
+20:  <u>&lt;groupId&gt;deney&lt;/groupId&gt;</u>
+22:  <u>&lt;version&gt;1.0&lt;/version&gt;</u>
+24:    &lt;java.surumu&gt;21&lt;/java.surumu&gt;
+25:    <u>&lt;maven.compiler.release&gt;21&lt;/maven.compiler.release&gt;</u>
+$ ./mvnw install
+[INFO] Reactor Build Order:
+[INFO] aile                                                               [pom]
+[INFO] sepet                                                              [jar]
+[INFO] Building aile 1.0                                                  [1/2]
+[INFO] --------------------------------[ <u>pom</u> ]---------------------------------
+[INFO] --- <u>install:3.1.4:install</u> (default-install) @ aile ---
+[INFO] Building sepet 1.0                                                 [2/2]
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] --- resources:3.4.0:resources (default-resources) @ sepet ---
+[INFO] --- compiler:3.15.0:compile (default-compile) @ sepet ---
+[INFO] Compiling 1 source file with javac [debug <u>release 21</u>] to target/classes
+...
+[INFO] --- install:3.1.4:install (default-install) @ sepet ---
+[INFO] Reactor Summary for aile 1.0:
+[INFO] aile ............................................... SUCCESS
+[INFO] sepet .............................................. SUCCESS</pre><p><b>21.</b> <code>maven.compiler.release</code> satırı parent'ta yazıyor, ama <code>${java.surumu}</code> birleştirmeden sonra, çocuğun gözünden çözüldü. <code>sepet</code> <code>groupId</code> ve <code>version</code> yazmadığı hâlde ikisini de parent'tan aldı (16–18 parent bölümü, 20–22 projenin kendisi).</p><p><code>aile</code>'nin paketlemesi <code>pom</code> olduğu için yalnızca <code>install</code> çalıştı: derlenecek kodu yok, depoya yalnızca POM'u kopyalandı. Çocuklar onu oradan da bulabilsin diye. Reactor, <code>modules</code> listesini okuyup önce parent'ı, sonra çocuğu sıraladı.</p></div></details></div>
+<div class="iki"><div class="kutu"><b>Kalıtım (inheritance)</b><p>Çocuk <code>&lt;parent&gt;</code> ile atasını söyler. Amaç ayarları tek yerde tutmak. Atası çocuklarını bilmez. Parent'ı Maven önce bir üst klasörde (<code>relativePath</code>, varsayılan <code>../pom.xml</code>), bulamazsa yerel ve uzak depoda arar.</p></div><div class="kutu"><b>Birleştirme (aggregation)</b><p>Parent <code>&lt;modules&gt;</code> ile çocuklarını söyler. Amaç hepsini tek komutla derlemek. Paketlemesi <code>pom</code> olmalı. Çocuk atasını bilmek zorunda değil.</p></div></div>
+<p>Deney 8'deki <code>aile</code> ikisini birden yapıyor; gerçek projelerin çoğu da öyle. Ama bağımsızlar: tek başına bir parent POM'u (Spring Boot'unki gibi) yüzlerce farklı proje miras alır, hiçbiri onun <code>modules</code> listesinde değildir.</p>
+<div class="kutu"><b>Bunu gerçek hayatta göreceksin</b><p>Spring Boot 4.2.0'ın <code>spring-boot-starter-parent</code> POM'unda <code>&lt;java.version&gt;17&lt;/java.version&gt;</code> ve <code>&lt;maven.compiler.release&gt;${java.version}&lt;/maven.compiler.release&gt;</code> satırları var (Maven Central'daki POM'a baktım). M6'da Initializr'ın ürettiği POM'da yalnızca <code>&lt;java.version&gt;25&lt;/java.version&gt;</code> göreceksin. Neden yettiğini artık biliyorsun.</p></div>
+<p><b>Bedel: plugin sürümünü yazmazsan Maven sürümü seçer.</b> Aynı projede, bu makinedeki Maven 3.9.11 ile <code>help:describe -Dcmd=compile</code> çalıştırdım: <code>maven-compiler-plugin</code> <b>3.13.0</b> geldi. Wrapper'daki 3.9.16 ile <b>3.15.0</b>. Yani POM değişmeden, yalnızca Maven'ı güncelleyen bir ekip arkadaşının derlemesi farklı plugin'le çalışır. Deneyler deponun <code>pom.xml</code>'i compiler ve surefire sürümlerini bu yüzden açıkça yazıyor, wrapper da Maven sürümünü sabitliyor.</p>
+<div class="kutu tuzak"><b>Tek parent</b><p>Bir POM'un yalnızca bir <code>&lt;parent&gt;</code>'ı olabilir. Spring Boot parent'ını kullanırsan şirketinin kendi parent POM'una yer kalmaz. Bu sorunu çözen şey (<code>dependencyManagement</code> ve BOM import) sıradaki Maven dersinin konusu.</p></div>
+<details class="derin"><summary>Derine in: değişkenler ve birleştirilmeyen alanlar</summary><div><p>Yalnızca tek değerli model alanları <code>${project.xxx}</code> ile okunabilir: <code>${project.version}</code>, <code>${project.build.directory}</code>. <code>${pom.version}</code> ya da önek olmadan <code>${version}</code> eski yazımdır, kılavuz kullanma diyor. Bunlara ek olarak <code>${project.basedir}</code> ve derlemenin başladığı anı UTC olarak veren <code>${maven.build.timestamp}</code> var.</p><p>Her şey miras kalmaz. Kılavuzun listesinde birleştirilenler: bağımlılıklar, geliştiriciler, plugin listeleri, aynı id'li plugin execution'ları, plugin ayarları ve kaynak klasörleri. Listeler (ör. bağımlılıklar) toplanır. Plugin <code>&lt;configuration&gt;</code>'ı ise POM referansına göre öğe öğe birleşir: çocukta yazılan öğe parent'ınkini ezer, yazılmayan parent'tan gelir; <code>combine.children="append"</code> ve <code>combine.self="override"</code> öznitelikleri bunu değiştirir (bunu denemedim). <code>artifactId</code> ise hiçbir zaman miras alınmaz; her proje kendininkini yazmak zorundadır, Deney 8'deki <code>sepet</code> gibi.</p></div></details>
+</div></section>
+
+<section id="atlanan"><div class="w"><h2>Bilerek atladıklarım</h2>
+<p class="lead">Bugünkü çıkış ölçütleri için gerekmiyorlar.</p>
+<div class="tb"><table class="stack"><thead><tr><th>Konu</th><th>Ne zaman dönersin</th></tr></thead><tbody>
+<tr><td>7.7'deki <code>reset --patch</code> ve <code>checkout --patch</code></td><td>Bir dosyanın yalnızca bir parçasını geri almak istediğinde. <code>git add -p</code>'yi bildiğin gün kolay gelir</td></tr>
+<tr><td>10.2'deki <code>update-index</code>, <code>write-tree</code>, <code>commit-tree</code> ile elle commit kurmak</td><td>İsteğe bağlı, 15 dakikalık eğlenceli bir alıştırma. Mekanizmayı Deney 6 zaten gösterdi</td></tr>
+<tr><td>10.4 ve sonrası: packfile, refspec, aktarım protokolleri</td><td>Yol haritasında yok. Packfile'ın özeti Pazartesiki derste</td></tr>
+<tr><td><code>git revert</code>'ün ayrıntısı (merge commit'i geri almak)</td><td>İlk kez paylaşılan dalda bir merge'i geri alman gerektiğinde: Pro Git 7.8</td></tr>
+<tr><td>Maven bağımlılık mekanizması: scope'lar, geçişli bağımlılık, BOM</td><td>Sıradaki Maven dersi (Maven 2/2)</td></tr>
+<tr><td>Profile'lar, <code>site</code> lifecycle'ı, aynı goal'ü farklı ayarla iki kez çalıştıran <code>&lt;executions&gt;</code></td><td>M6'da Spring Boot plugin'ini yapılandırırken</td></tr>
+<tr><td>Proje sürümünü <code>${revision}</code> ile tek yerden yönetmek (CI friendly versions)</td><td>Çok modüllü bir projede sürümü elle değiştirmekten sıkıldığında</td></tr></tbody></table></div>
+</div></section>
+
+<section id="vakalar"><div class="w"><h2>Vakalar</h2>
+<p class="lead">Test hatırladığını, vaka anladığını ölçer. Cevabını gerekçesiyle yaz, sonra çözümü aç.</p>
+<div class="kutu vaka"><b>1. Yanlış dala iki commit</b><p><code>main</code>'deyken iki commit attın; aslında yeni bir <code>ozellik</code> dalında olmaları gerekiyordu. Henüz push yok. Üstelik <code>a.txt</code>'de commit'lemediğin yarım bir iş var ve onu da <code>ozellik</code>'e taşımak istiyorsun. Hangi komutlarla, hangi sırayla?</p><details><summary>Çözüm</summary><div><p>Önce commit'lere bir işaretçi bırak, sonra <code>main</code>'i geri çek:</p><pre>git branch ozellik
+git reset --keep origin/main
+git switch ozellik</pre><p><code>git branch ozellik</code> yeni dalı şu anki commit'te açar; iki commit artık oradan ulaşılır, kaybolmaz. <code>reset</code> <code>main</code>'i sunucudaki hâline çeker. Yarım iş için <code>--hard</code> değil <code>--keep</code>: hard <code>a.txt</code>'deki değişikliği silerdi, keep onu bırakır (dosya iki commit'te değişmediği için). Sonra <code>switch</code> yarım işi yanında taşır. Bu sırayı bir depoda kurup denedim; sonunda <code>ozellik</code>'te iki commit ve <code> M a.txt</code> vardı.</p><p>Sıra önemli: önce reset yapsaydın commit'ler yalnızca reflog'da kalırdı.</p></div></details></div>
+<div class="kutu vaka"><b>2. Push'lanmış hatalı commit</b><p>Ekibin paylaştığı <code>main</code>'e yanlış bir yapılandırma commit'ledin ve push'ladın. Bir saat içinde iki kişi pull etti, biri de üstüne kendi commit'ini push'ladı. Bir arkadaşın "<code>git reset --hard HEAD~1</code> ve force push, iz kalmasın" diyor. Ne yaparsın, neden?</p><details><summary>Çözüm</summary><div><p><b><code>git revert &lt;hatalı commit&gt;</code> ve normal push.</b> Revert, hatalı commit'in tersini yapan yeni bir commit ekler; tarih yalnızca ileri gider, kimsenin deposu bozulmaz.</p><p>Önerilen yol iki şeyi birden bozar. Birincisi, sunucuda hatalı commit'in üstünde arkadaşının commit'i var. Pull etmediysen force push onu sunucudan siler; pull ettiysen <code>HEAD~1</code> artık hatalı commit'in kendisidir ve reset arkadaşının işini atıp hatayı bırakır. İkincisi, pull etmiş iki kişinin deposunda hatalı commit duruyor; force push sonrası Pazartesiki "iki B" durumu yaşanır ve ilk merge'le hatalı commit geri gelir. "İz kalmasın" isteği parola gibi gizli bir şey içindir; o durumda bile önce parolayı değiştirirsin.</p></div></details></div>
+<div class="kutu vaka"><b>3. "reset --hard yaptım, iki saatlik işim gitti"</b><p>Bir arkadaşın panik içinde yazıyor. Kurtarmak için ona hangi üç soruyu sorarsın, her cevapta ne yaparsın?</p><details><summary>Çözüm</summary><div><p>Soru, işin üç ağaçtan hangisine kadar ulaştığı:</p><ul><li><b>Commit'lemiş miydin?</b> Evetse kesin kurtulur: <code>git reflog</code>'da reset'ten önceki satırı bul (sayıyı tahmin etme, Deney 2) ve <code>git reset --hard &lt;o hash&gt;</code> ya da önce güvenli olsun diye <code>git branch kurtarma &lt;hash&gt;</code>.</li><li><b>Commit'lemedin ama add etmiş miydin?</b> İçerik blob olarak duruyor: <code>git fsck --lost-found</code>, sonra <code>.git/lost-found/other/</code> içindeki dosyalara bak. Dosya adı yoktur, yalnızca içerik vardır; hangi dosya olduğunu içinden anlarsın. Add'den sonra yazılanlar yoktur.</li><li><b>Hiç add etmemiş miydin?</b> Git'te yok. Editörün yerel geçmişine (IntelliJ Local History) bak.</li></ul><p>Bir de: kurtarana kadar <code>git gc --prune=now</code> gibi bir temizlik komutu çalıştırmasın. Sahipsiz nesneler normalde en az iki hafta korunur; o komut bu süreyi sıfırlar.</p></div></details></div>
+<div class="kutu vaka"><b>4. Sunucuda eski kod</b><p>Bir arkadaşın jar'ı her seferinde <code>mvn jar:jar</code> ile üretip sunucuya atıyor, "daha hızlı" diye. Bugün yaptığı düzeltme sunucuda görünmüyor, ama jar'ın tarihi yeni. Ne oldu? Hangi durumda jar tamamen boş çıkar?</p><details><summary>Çözüm</summary><div><p><code>jar:jar</code> bir phase değil goal; tek başına çağrılınca öncesindeki <code>compile</code> çalışmaz. Jar, <code>target/classes</code>'ta o an ne varsa onu paketler: en son ne zaman derlendiyse o kod. Düzeltme kaynakta var, <code>.class</code> dosyalarında yok. Jar yeni, içerik eski.</p><p>Biri arada <code>mvn clean</code> çalıştırdıysa <code>target/classes</code> yoktur ve Maven Deney 7'deki gibi yalnızca bir uyarıyla <b>boş</b> jar üretir; build yine başarılı der. Doğrusu <code>mvn clean package</code>; hızlı olsun istiyorsa <code>-DskipTests</code> eklesin, en azından derleme adımını atlamasın.</p></div></details></div>
+<div class="kutu vaka"><b>5. "Java 17'de takıldık"</b><p>Ekibin projesi <code>spring-boot-starter-parent</code>'ı parent olarak kullanıyor. Biri Java 25'e geçmek için POM'a <code>&lt;maven.compiler.release&gt;25&lt;/maven.compiler.release&gt;</code> ekliyor ve çalışıyor. Başka biri "bu doğru yol değil" diyor. Kim haklı, ve derlemenin gerçekte hangi sürümle yapıldığını nasıl kanıtlarsın?</p><details><summary>Çözüm</summary><div><p>Parent, <code>maven.compiler.release</code>'i <code>${java.version}</code>'dan türetiyor. Çocuğun doğrudan yazdığı değer de kazanır, yani ilk kişi derlemeyi bozmadı. Ama <code>java.version</code> 17'de kaldı ve Boot parent'ı bu değişkeni başka yerlerde de kullanıyor (ör. Kotlin plugin'inin <code>jvmTarget</code>'ı). Tek kaynak bozuldu; bir gün iki değer ayrışır. Doğru yol yalnızca <code>&lt;java.version&gt;25&lt;/java.version&gt;</code> yazmak: değişken birleştirmeden sonra çözüldüğü için parent'taki her kullanım 25 olur.</p><p>Kanıt iki yerden: <code>mvn help:effective-pom</code> çıktısında <code>maven.compiler.release</code> ve derleme logundaki <code>[debug release 25]</code> satırı.</p></div></details></div>
+</div></section>
+
+<section id="test"><div class="w"><h2>Kendini test et</h2><p class="lead">Yukarı dönüp bakmadan cevapla.</p><div id="test-alani"></div><p class="mu gecmis" id="test-gecmis"></p><div class="bar"><button id="test-sifirla">Testi sıfırla</button></div></div></section>
+
+<section id="kartlar"><div class="w"><h2>Anki kartları</h2><p class="lead">Önce cevabı yüksek sesle söyle, sonra aç. Planın kapanış adımı "2–3 neden kartı yaz" diyordu; aşağıdakileri gördükten sonra kendi cümlelerinle bir tane daha yaz ve günlüğüne ekle.</p><div id="kart-alani"></div><div class="bar"><button class="ana" id="kart-indir">Kartları Anki için indir</button></div><p class="mu">İnen .txt dosyasını Anki'de Dosya → İçe Aktar ile aç. Dosya her kartın kimliğini taşır: aynı dosyayı ya da bütün derslerin dosyasını yeniden içe aktarırsan kartlar çoğalmaz, güncellenir.</p></div></section>
+
+<section id="bitis"><div class="w"><h2>Bitiş</h2>
+<p>Baştaki kâğıdı çevir ve hiçbir yere bakmadan yeniden çiz: üç kutu, üstte <code>main</code> ve üç commit. <code>reset --soft HEAD~</code>, <code>--mixed</code> ve <code>--hard</code> için hangi okun çalıştığını işaretle. Altına bir satırla <code>mvn install</code>'ın phase listesini yaz ve goal'ü olan phase'lerin yanına plugin adını koy.</p>
+<p class="lead">Baştaki soruyu notlara bakmadan yeniden cevapla ve ilk yazdığınla karşılaştır. Sonra dürüstçe işaretle.</p><div id="soru-karsilastir"></div><div class="kutu"><div id="olcut-alani"></div></div><div class="bar"><button class="ana" id="ozet-kopyala">Özeti kopyala (/tekrar için)</button><button id="yazi-kopyala">Yazdıklarımı günlüğe kopyala</button></div>
+<p class="mu">Yazdıkların, puanların ve işaretlerin yalnızca bu tarayıcıda saklanır.</p>
+<div class="kutu kaynak"><b>Orijinalden oku, 10 dakika</b><p>Pro Git 7.7'nin <a href="https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified">"The Role of Reset"</a> bölümünden "Recap"e kadar olan kısım. Asıl değeri şekillerinde: her adımda üç kutunun nasıl renk değiştirdiğini çiziyor. Deneyleri yaptıktan sonra bak, kendi çizimini onlarla karşılaştır. Şekil başlıklarından birindeki hatayı yukarıda yazdım.</p></div>
+<h3>Kaynaklar</h3><ul><li><a href="https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified">Pro Git, 2. baskı, 7.7 Reset Demystified</a></li><li><a href="https://git-scm.com/book/en/v2/Git-Internals-Plumbing-and-Porcelain">Pro Git, 2. baskı, 10.1–10.3 Git Internals</a> (Scott Chacon ve Ben Straub, CC BY-NC-SA 3.0)</li><li><a href="https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html">Maven: Introduction to the Build Lifecycle</a></li><li><a href="https://maven.apache.org/guides/introduction/introduction-to-the-pom.html">Maven: Introduction to the POM</a></li></ul><p class="mu">Bu ders o kaynaklardan yararlanılarak yeniden yazılmış bir uyarlamadır, çeviri değildir. Metinler kaynakların GitHub'daki güncel kaynak dosyalarından okundu. Çıktılar Git 2.43, Maven 3.9.16 ve JDK 21 ile alındı.</p></div></section>
+</main>
+<script src="../../assets/anki.js"></script>
+<script src="../../assets/ders.js"></script>
+<script src="veri.js"></script>
+<script>
+// Üç ağaç modeli: tek dosya (dosya.txt), sürümleri v1, v2... Gerçek Git değildir; tek dal ve doğrusal tarih.
+{
+  const kok = document.getElementById('agac');
+  let s, gecmis;
+  const bas = () => { s = { c: [{ ad: 'C1', v: 1, p: -1 }, { ad: 'C2', v: 2, p: 0 }, { ad: 'C3', v: 3, p: 1 }], main: 2, idx: 3, wt: 3, blob: [1, 2, 3], yeni: 4, hedef: null }; gecmis = []; };
+  const hv = () => s.c[s.main].v;
+  const ulasilan = () => { const u = new Set(); for (let i = s.main; i >= 0; i = s.c[i].p) u.add(i); return u; };
+  const hedef = () => s.hedef ?? s.c[s.main].p;
+  const hedefAd = () => s.hedef === null ? 'HEAD~' : s.c[s.hedef].ad;
+  const kayip = v => {
+    if (s.c.some(k => k.v === v)) return ` v${v} bir commit'te kayıtlı, reflog'dan geri gelir.`;
+    if (s.blob.includes(v)) return ` <b>v${v}</b> hiçbir commit'te yok, ama add edildiği için blob'u .git/objects içinde sahipsiz duruyor: <code>git fsck --lost-found</code> bulur.`;
+    return ` <b>v${v} geri gelmez:</b> hiç add edilmemişti, Git onu hiç görmedi.`;
+  };
+  const K = {
+    duzenle() { s.wt = s.yeni++; return `Dosyayı değiştirdin: working tree artık v${s.wt}. Index ve HEAD yerinde. Status sağ sütunda M gösterir.`; },
+    add() { if (s.wt === s.idx) return 'Index zaten working tree ile aynı; add bir şey değiştirmedi.'; s.idx = s.wt; if (!s.blob.includes(s.wt)) s.blob.push(s.wt); return `<b>git add</b>: v${s.idx} için blob yazıldı ve index onu gösteriyor. Commit henüz yok.`; },
+    commit() {
+      if (s.idx === hv()) return '<b>nothing to commit</b>: index, HEAD commit\'iyle aynı. Önce dosyayı değiştir ve add et.';
+      s.c.push({ ad: 'C' + (s.c.length + 1), v: s.idx, p: s.main }); s.main = s.c.length - 1; s.hedef = null;
+      return `Yeni commit <b>${s.c[s.main].ad}</b>: index'in fotoğrafı, ebeveyni ${s.c[s.c[s.main].p].ad}. main ona ilerledi.`;
+    },
+    reset(mod) {
+      const h = hedef(); if (h < 0) return 'C1\'in ebeveyni yok, HEAD~ gösterilemez. Bir commit seç.';
+      const ad = hedefAd(), eskiWt = s.wt; let m = `<b>reset --${mod} ${ad}</b>. 1. adım: main ${s.c[s.main].ad} → ${s.c[h].ad}.`;
+      s.main = h; s.hedef = null;
+      if (mod === 'soft') return m + ' Burada durdu. Index ve working tree yerinde; HEAD ile index arasındaki fark artık "commit\'e hazır" görünür.';
+      s.idx = hv(); m += ` 2. adım: index = v${s.idx}.`;
+      if (mod === 'mixed') return m + ' Burada durdu. Değişiklik working tree\'de, add edilmemiş hâlde duruyor.';
+      s.wt = s.idx; m += ` 3. adım: working tree = v${s.wt}.`;
+      return eskiWt === s.wt ? m : m + kayip(eskiWt);
+    },
+    unstage() { if (s.idx === hv()) return 'Index zaten HEAD ile aynı; geri alınacak add yok.'; s.idx = hv(); return `<b>git reset dosya.txt</b>: dal kımıldamadı, 2. adım yalnızca bu dosya için çalıştı. Index = v${s.idx}. Bu, add'in tersi.`; },
+    restore() { if (s.wt === s.idx) return 'Working tree zaten index ile aynı.'; const e = s.wt; s.wt = s.idx; return `<b>git restore dosya.txt</b>: working tree index'ten yazıldı, v${s.wt}. Sormaz.` + kayip(e); }
+  };
+  const yaz = h => kok.querySelector('.ag-mesaj').innerHTML = h;
+  const ciz = (degisen = []) => {
+    const u = ulasilan();
+    kok.querySelector('.ag-zincir').innerHTML = s.c.map((k, i) => `<button type="button" data-i="${i}" class="${u.has(i) ? '' : 'terk'}" aria-pressed="${s.hedef === i}">${k.ad}${i === s.main ? ' ← main' : ''}<small>dosya v${k.v}${u.has(i) ? '' : ' · reflog'}</small></button>`).join('');
+    const [hd, ix, wt] = kok.querySelectorAll('.ag-uc div');
+    hd.innerHTML = `<span>HEAD → main → ${s.c[s.main].ad}</span><b>v${hv()}</b>`;
+    ix.innerHTML = `<span>Index</span><b>v${s.idx}</b>`;
+    wt.innerHTML = `<span>Working tree</span><b>v${s.wt}</b>`;
+    [hd, ix, wt].forEach((d, i) => d.classList.toggle('degisti', !!degisen[i]));
+    const x = s.idx !== hv() ? 'M' : ' ', y = s.wt !== s.idx ? 'M' : ' ';
+    kok.querySelector('.ag-durum').textContent = '$ git status -s\n' + (x + y === '  ' ? '(boş: üç kutu aynı)' : x + y + ' dosya.txt');
+    kok.querySelectorAll('[data-reset]').forEach(b => b.textContent = `reset --${b.dataset.reset} ${hedefAd()}`);
+  };
+  const yap = f => { const once = [s.main, s.idx, s.wt]; gecmis.push(JSON.stringify(s)); const m = f(); ciz([s.main, s.idx, s.wt].map((v, i) => v !== once[i])); yaz(m); };
+  kok.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.i !== undefined) { const i = +b.dataset.i; s.hedef = s.hedef === i ? null : i; ciz(); return yaz(s.hedef === null ? 'Hedef yeniden HEAD~.' : `Hedef <b>${s.c[i].ad}</b>. Reset düğmeleri artık oraya gider.${ulasilan().has(i) ? '' : ' Bu commit\'i hiçbir dal göstermiyor; reflog\'dan bulup geri dönmüş olursun.'}`); }
+    if (b.dataset.reset) return yap(() => K.reset(b.dataset.reset));
+    const k = b.dataset.k;
+    if (k === 'bas') { bas(); ciz(); return yaz('Baştan: üç kutu da v3.'); }
+    if (k === 'geri') { if (!gecmis.length) return yaz('Geri alınacak bir şey yok.'); s = JSON.parse(gecmis.pop()); ciz(); return yaz('Son adım geri alındı. (Bu düğme modele özel, Git komutu değil.)'); }
+    if (K[k]) yap(K[k]);
+  });
+  bas(); ciz();
+  yaz('Üç kutu da v3. <b>Önce tahmin et:</b> <code>reset --soft HEAD~</code> hangi kutuları değiştirir? Sonra bas. Bir commit\'e tıklarsan reset oraya gider.');
+}
+</script></body></html>
