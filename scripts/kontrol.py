@@ -1,19 +1,37 @@
 #!/usr/bin/env python3
-"""Ders sayfalarını yayınlamadan önce denetler. Yalnızca standart kütüphane.
+"""Ders sayfalarını yayınlamadan önce denetler. Yalnızca standart kütüphane;
+Node.js varsa sayfalardaki JavaScript'i de denetler.
 
 Kullanım: python3 scripts/kontrol.py
 """
 import re
+import shutil
 import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parent.parent
-GEREKEN = ["test-alani", "kart-alani", "olcut-alani", "test", "kartlar", "bitis", "atlanan"]
+GEREKEN = ["test-alani", "kart-alani", "olcut-alani", "test", "kartlar", "bitis", "atlanan", "vakalar"]
 BOS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 YASAK_UZANTI = {".pdf", ".epub", ".mobi", ".azw3"}
 hata, uyari = [], []
+
+
+# Betikleri çalıştırmadan ayrıştırır, DERS({...}) verisinin tutarlılığına bakar.
+JS = r"""
+const fs = require('fs'), [tur, yol] = process.argv.slice(1), metin = fs.readFileSync(yol, 'utf8'), sorun = [];
+const betikler = tur === 'js' ? [metin] : [...metin.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+for (const b of betikler) {
+  try { new Function(b); } catch (e) { sorun.push('JavaScript hatası: ' + e.message + " (metindeki kesme işaretlerine bak)"); continue; }
+  const i = b.lastIndexOf('\nDERS({'); if (i < 0) continue;
+  let d; try { new Function('DERS', b.slice(i))(x => d = x); } catch (e) { sorun.push('DERS verisi okunamadı: ' + e.message); continue; }
+  (d.test || []).forEach(([s, o, n, a], k) => { if (!Array.isArray(o) || !o[n] || !a) sorun.push(`testin ${k + 1}. sorusunda şık, doğru indeks ya da açıklama eksik`); });
+  const yer = (d.test || []).map(t => t[2]); if (yer.length > 4 && new Set(yer).size < 2) sorun.push('testte doğru şık hep aynı yerde');
+  for (const ad of ['olcutler', 'test', 'kartlar']) if (!(d[ad] || []).length) sorun.push(ad + ' boş');
+}
+console.log(sorun.join('\n'));
+"""
 
 
 class Sayfa(HTMLParser):
@@ -44,6 +62,14 @@ class Sayfa(HTMLParser):
             self.kelime += len(veri.split())
 
 
+def js_denetle(yol, tur):
+    if not shutil.which("node"):
+        return
+    s = subprocess.run(["node", "-e", JS, "--", tur, str(yol)], capture_output=True, text=True, encoding="utf-8")
+    for satir in (s.stdout + s.stderr).strip().splitlines():
+        hata.append(f"{yol.relative_to(KOK)}: {satir}")
+
+
 def sayfa_denetle(yol, ders_mi):
     metin = yol.read_text(encoding="utf-8")
     ad = yol.relative_to(KOK)
@@ -69,10 +95,28 @@ def sayfa_denetle(yol, ders_mi):
             hata.append(f"{ad}: id='{i}' bölümü eksik")
     if f"id: '{yol.parent.name}'" not in metin:
         hata.append(f"{ad}: DERS({{ id }}) klasör adıyla aynı değil")
-    if 'class="deney"' not in metin:
-        uyari.append(f"{ad}: hiç deney yok")
-    if s.kelime > 4200:
-        uyari.append(f"{ad}: {s.kelime} kelime, bir blok için uzun. İkiye bölmeyi düşün")
+    derinlik_denetle(ad, metin, s.kelime)
+
+
+def derinlik_denetle(ad, metin, kelime):
+    """Sığlığın ölçülebilen işaretleri. Geçmesi derslerin derin olduğunu kanıtlamaz."""
+    deneyler = re.split(r'<div class="deney">', metin)[1:]
+    if len(deneyler) < 3:
+        uyari.append(f"{ad}: {len(deneyler)} deney var, en az 3 beklenir")
+    for i, d in enumerate(deneyler, 1):
+        if "Önce tahmin et" not in d:
+            hata.append(f"{ad}: {i}. deneyde 'Önce tahmin et' sorusu yok")
+        if "<details" not in d:
+            hata.append(f"{ad}: {i}. deneyde kapalı çıktı bölümü yok")
+    vaka = len(re.findall(r'class="kutu vaka"', metin))
+    if vaka < 3:
+        hata.append(f"{ad}: {vaka} vaka var, en az 3 gerekir")
+    if 'class="derin"' not in metin:
+        uyari.append(f"{ad}: hiç 'Derine in' bölümü yok")
+    if kelime < 2500:
+        uyari.append(f"{ad}: {kelime} kelime, muhtemelen sığ. Derinlik standardını yeniden uygula")
+    if kelime > 5500:
+        uyari.append(f"{ad}: {kelime} kelime, bir blok için uzun. İkiye bölmeyi düşün")
 
 
 def main():
@@ -84,9 +128,14 @@ def main():
     hata.extend(f"dersler.js: '{i}' kayıtlı ama sayfası yok" for i in set(kayitli) - klasor)
     hata.extend(f"dersler/{i}: dersler.js'e eklenmemiş" for i in klasor - set(kayitli))
 
+    if not shutil.which("node"):
+        uyari.append("Node.js bulunamadı, JavaScript denetlenmedi. Sayfaları tarayıcıda açıp bak")
+    js_denetle(KOK / "dersler.js", "js")
+    js_denetle(KOK / "index.html", "html")
     sayfa_denetle(KOK / "index.html", False)
     for p in sorted((KOK / "dersler").glob("*/index.html")):
         sayfa_denetle(p, True)
+        js_denetle(p, "html")
 
     git = subprocess.run(["git", "ls-files", "-z"], cwd=KOK, capture_output=True, text=True, encoding="utf-8")
     for f in filter(None, git.stdout.split("\0")):

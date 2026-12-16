@@ -1,4 +1,4 @@
-// Ana sayfanın okuduğu kayıt. Yeni ders, DERSLER dizisinin SONUNA eklenir.
+// Ana sayfanın okuduğu kayıt. Kesme işareti içeren metni çift tırnakla yaz. Yeni ders, DERSLER dizisinin SONUNA eklenir.
 window.MODULLER = [
   { kod: 'M0', ad: 'Araçlar', hafta: 1, sure: 1 },
   { kod: 'M1', ad: 'Java dili', hafta: 2, sure: 4 },
@@ -14,5 +14,5 @@ window.MODULLER = [
   { kod: 'KB', ad: 'Kontrol noktası B', hafta: 26, sure: 1 }
 ];
 window.DERSLER = [
-  { id: 'm0-01-git-temelleri-ve-dallar', modul: 'M0', ad: 'Git temelleri, dallar ve rebase', ozet: 'Dal neden ucuz bir işaretçi, rebase neden yeni commit üretir, paylaşılan dalda ne bozulur', kaynak: 'Pro Git, Böl. 2 ve 3', dakika: 70, tarih: '2026-12-16' }
+  { id: 'm0-01-git-temelleri-ve-dallar', modul: 'M0', ad: 'Git temelleri, dallar ve rebase', ozet: "Commit'in içi, dal ve üç yönlü merge, rebase'in paylaşılan dalda bozduğu şey, kayıp commit'i kurtarma", kaynak: 'Pro Git, Böl. 2 ve 3', dakika: 120, tarih: '2026-12-16' }
 ];

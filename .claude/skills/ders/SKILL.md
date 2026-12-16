@@ -15,8 +15,21 @@ Plan boşsa kullanıcıdan Duet'in planını yapıştırmasını iste.
 - `yol-haritasi.md` içinde ilgili modülü bul. Kaynak satırlarını, işaretlerini ve **çıkış ölçütlerini** al. Ders bu ölçütlere hizmet eder; kitabın içindekiler tablosuna değil.
 - `dersler.js` ve varsa aynı modülün önceki dersine bak: neyi zaten anlattık, nerede kaldık?
 - Kullanıcı önceki dersten kırmızı madde bildirdiyse derse o maddeyi tazeleyen kısa bir bölümle başla.
-- Bir ders bir bloktur: en çok 25–30 dakika okuma (yaklaşık 2.500–3.500 kelime) ve plandaki süreyi aşmayan toplam. Plan sığmıyorsa içeriği sıkıştırma; ikiye böl ve bunu kullanıcıya söyle.
-- İşarete göre derinlik: ★★ ve ★ tam anlatım ve deney, ◐ bir iki paragraf ya da tablo satırı, ✕ yalnızca "atladıklarım" listesinde.
+- **Süre hedefi:** dersin toplamı, plandaki bloğun %75–90'ı olsun. 150 dakikalık bloğa 70 dakikalık ders sığ kalmış demektir; boşluğu yeni konuyla değil, aynı konuda derinlikle doldur. Okuma en çok 40 dakika, zamanın en az yarısı deney, vaka ve testte.
+- Blok yetmiyorsa içeriği sıkıştırma; ikiye böl ve bunu kullanıcıya söyle. Derinlikten değil, kapsamdan kıs.
+- İşarete göre derinlik: ★★ ve ★ kavramlar aşağıdaki derinlik standardının tamamını karşılar, ◐ bir iki paragraf ya da tablo satırı, ✕ yalnızca "atladıklarım" listesinde.
+
+### Derinlik standardı
+
+Yazmaya başlamadan o günün 3–6 **çekirdek kavramını** seç. Her biri için ders şu beş soruyu cevaplamalı:
+
+1. **Mekanizma:** İçeride adım adım ne oluyor? Hangi veri yapısı, hangi sıra? "X, Y yapar" demek mekanizma değildir.
+2. **Kanıt:** Öğrenci bunu kendi gözüyle nerede görür? (dosya, bytecode, thread dump, sorgu planı, log)
+3. **Sınır:** Hangi durumda bozulur ya da beklenenin tersini yapar?
+4. **Bedel ve alternatif:** Neden başka türlü yapılmadı, ne zaman diğerini seçersin?
+5. **Aktarım:** Öğrenci bunu daha önce görmediği bir durumda kullanabilir mi? Bunu bir vaka sınar.
+
+Hız ile derinlik şöyle dengelenir: ana akış çekirdeği eksiksiz anlatır; mülakatta fark yaratan ama ilk turda şart olmayan ayrıntı kapalı "Derine in" bölümüne gider. "Derine in", ana akıştan eksik kalan zorunlu bir bilgiyi saklamak için kullanılmaz.
 
 ## 2. Kaynağı gerçekten oku
 
@@ -26,7 +39,7 @@ Plan boşsa kullanıcıdan Duet'in planını yapıştırmasını iste.
 
 ## 3. Deneyleri çalıştır
 
-- Yol haritasının o bloktaki deneylerini ve konunun yanlış anlaşılan noktalarını deneye çevir: ders başına 2–5 deney.
+- Yol haritasının o bloktaki deneylerini ve konunun yanlış anlaşılan noktalarını deneye çevir: ders başına 4–8 deney. Her çekirdek kavrama en az bir deney düşsün.
 - Her deneyi repo dışında yeni bir geçici klasörde (`mktemp -d`) çalıştır. Çıktıyı sayfaya gerçek hâliyle koy; yalnızca uzun yolları ve ilgisiz satırları kısalt.
 - Kullanıcının makinesinde yürümesi gereken adımları sırayla, aradaki hiçbir adımı atlamadan yaz. Sonra o adımları baştan bir kez daha, yalnızca sayfadaki komutlarla dene.
 - Araç eksikse (JDK, Docker) kurmadan önce sor.
@@ -38,23 +51,34 @@ Plan boşsa kullanıcıdan Duet'in planını yapıştırmasını iste.
 - **Başlık** konunun adı değil, dersin ana fikri olsun ("Dal bir işaretçidir").
 - **Üstte çalışan bir şekil ya da model** olsun: konu nasıl işliyorsa onu gösteren, mümkünse kullanıcının oynayabildiği bir şey (HashMap kovaları, thread zaman çizelgesi, B-tree araması, transaction'ların iç içe geçişi). Git konularında hazır `assets/git-grafik.js` var. Etkileşim konuya bir şey katmıyorsa düz SVG yeter.
 - **Sıra:** neden var → nasıl çalışıyor → deney → ne zaman kullanılır, bedeli ne → sık hata.
+- **"Derine in":** ders başına 2–5 tane, `<details class="derin">`. Özet değil, gerçek ayrıntı: iç yapı, sürüm farkı, sezgiye ters davranış.
+- **Vakalar:** 3–5 açık uçlu durum, `<div class="kutu vaka">`. İş yerinde karşılaşılacak türden, tek kelimeyle cevaplanamayan, birden fazla kavramı birleştiren sorular. Çözüm kapalı durur ve gerekçeyi yazar. Vakadaki sayıları ve durumu gerçekten kurup doğrula.
 - **Deney kutusu** her zaman "Önce tahmin et" sorusuyla başlar, çıktı ve açıklaması kapalı `<details>` içinde durur.
 - **Bilerek atladıklarım:** planda geçip derse almadığın her konu, ne zaman dönüleceğiyle birlikte.
 - **Orijinalden oku:** ★★ konularda kaynağın en değerli 5–10 dakikalık bölümünü seç ve bağlantısını ver. ★★ yoksa bu kutuyu çıkar.
-- **Test:** 6–10 soru. Tanım değil, durum ve neden-sonuç sor. Doğru şıkkın yeri değişsin, en uzun şık hep doğru olmasın.
-- **Anki:** 3–6 kart, neden-sonuç sorusu.
+- **Test:** 8–12 soru. Tanım değil, durum ve neden-sonuç sor. Doğru şıkkın yeri değişsin, en uzun şık hep doğru olmasın.
+- **Anki:** 5–8 kart, neden-sonuç sorusu.
 - **Ölçütler:** modülün bu derste işlenen çıkış ölçütleri, gerekirse daha küçük parçalara bölünmüş.
 - Kaynakta yazan ile kendi eklediğini ayır. Kaynakta hata bulursan düzelt ve belirt.
 - Formül gerekiyorsa şablondaki KaTeX satırlarını aç.
 
-## 5. Kontrol et
+## 5. Sığlık denetimi
 
-1. `dersler.js` içindeki `DERSLER` dizisinin sonuna kaydı ekle.
+Sayfa bittikten sonra, yazan değil **okuyan** gözüyle bir kez daha geç. Alt ajan kullanabiliyorsan bu işi sayfayı yazmamış bir ajana ver; ona yalnızca sayfayı ve çıkış ölçütlerini göster.
+
+1. Her çekirdek kavram için beş sorunun cevabını sayfadan göster. Bulunamayan cevap eksiktir, tamamla.
+2. Kaynağın ilgili bölümüne dön: kitabın bir şekil, uyarı kutusu ya da birkaç paragraf ayırdığı hangi fikir sayfada yok? Ya ekle ya da "atladıklarım" listesine gerekçesiyle yaz. Sessizce atlama.
+3. Bir mülakatçının soracağı beş "neden" ve "ya şöyle olursa" sorusu yaz, yalnızca sayfaya bakarak cevapla. Cevaplanamayanları kapat.
+4. Yalnızca iddia olan cümleleri bul ("X hızlıdır", "Y tehlikelidir"). Nedeni ya da kanıtı yanında yoksa ekle veya cümleyi sil.
+
+## 6. Kontrol et
+
+1. `dersler.js` içindeki `DERSLER` dizisinin sonuna kaydı ekle. Kesme işareti içeren metinleri çift tırnak ya da ters tırnakla yaz; `'Commit'in'` bütün ana sayfayı bozar.
 2. `python3 scripts/kontrol.py` çalıştır, hata kalmayana kadar düzelt.
 3. Tarayıcı aracın varsa sayfayı 1100 ve 390 piksel genişlikte aç, konsol hatasına ve yatay taşmaya bak. Yoksa kullanıcıdan açıp bakmasını iste.
 4. Testin cevap indekslerini ve her teknik iddiayı bir kez daha kaynağa karşı oku.
 5. `git add` ile yalnızca bu derse ait dosyaları ekle ve `Ders ekle: <ders adı>` mesajıyla commit'le.
 
-## 6. Bitir
+## 7. Bitir
 
-Kısa yaz: sayfanın yolu, tahmini süre, planda olup ertelediğin konular ve kaynakta bulduğun sorunlar.
+Kısa yaz: sayfanın yolu, tahmini süre, seçtiğin çekirdek kavramlar, planda olup ertelediğin konular ve kaynakta bulduğun sorunlar.

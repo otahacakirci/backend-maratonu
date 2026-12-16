@@ -1,23 +1,23 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Git temelleri, dallar ve rebase</title>
-<meta name="description" content="Git'te staging, commit, dal, merge ve rebase'in çalışma mantığı; gerçek çıktılı beş deney, test ve Anki kartları.">
+<meta name="description" content="Git'te staging, commit, dal, merge ve rebase'in çalışma mantığı; gerçek çıktılı sekiz deney, vakalar, test ve Anki kartları.">
 <link rel="stylesheet" href="../../assets/ders.css">
 </head><body>
 <header><div class="w">
 <a class="geri" href="../../index.html">Bütün dersler</a>
 <h1>Git'te dal bir işaretçidir, rebase yeni commit yazar</h1>
 <p class="lead">Bu iki cümleyi gerçekten anlarsan Git'in geri kalanı yerine oturur. Aşağıdaki grafikte dene: önce <code>merge</code>, sonra geri alıp <code>rebase</code>.</p>
-<div class="sure"><span><b>20 dk</b> okuma</span><span><b>35 dk</b> deney</span><span><b>15 dk</b> test ve kartlar</span><span>M0, Pro Git Böl. 2 ve 3</span></div>
+<div class="sure"><span><b>35 dk</b> okuma</span><span><b>55 dk</b> deney</span><span><b>30 dk</b> vaka, test, kartlar</span><span>M0, Pro Git Böl. 2 ve 3</span></div>
 <div id="grafik"></div>
 </div></header>
-<nav><div><a href="#alanlar">Üç alan</a><a href="#geri">Geri alma</a><a href="#dal">Dal</a><a href="#merge">Merge</a><a href="#rebase">Rebase</a><a href="#tehlike">Tehlikesi</a><a href="#uzak">Uzak depo</a><a href="#atlanan">Atlananlar</a><a href="#test">Test</a><a href="#kartlar">Kartlar</a><a href="#bitis">Bitiş</a></div></nav>
+<nav><div><a href="#alanlar">Üç alan</a><a href="#nesne">Commit'in içi</a><a href="#geri">Geri alma</a><a href="#dal">Dal</a><a href="#merge">Merge</a><a href="#rebase">Rebase</a><a href="#kayip">Kayıp commit</a><a href="#tehlike">Tehlikesi</a><a href="#uzak">Uzak depo</a><a href="#atlanan">Atlananlar</a><a href="#vakalar">Vakalar</a><a href="#test">Test</a><a href="#kartlar">Kartlar</a><a href="#bitis">Bitiş</a></div></nav>
 <main>
 
 <section><div class="w"><h2>Bugünün sorusu</h2>
 <p class="lead">Rebase commit'lere ne yapar ve paylaşılan bir dalda neden tehlikelidir?</p>
 <p>Devam etmeden önce cevabını bir cümleyle bir yere yaz. Yanlış olması önemli değil; dersin sonunda karşılaştıracaksın.</p>
-<div class="kutu"><b>Hazırlık</b><p>Deneyler için Git 2.28 veya üstü yeterli. Windows'taysan komutları Git Bash'te çalıştır. Sende çıkan hash'ler buradakilerden farklı olacak, bu normal.</p></div>
+<div class="kutu"><b>Hazırlık</b><p>Deneyler için Git 2.28 veya üstü yeterli. Windows'taysan komutları Git Bash'te çalıştır. Sende çıkan hash'ler buradakilerden farklı olacak, bu normal. Deneyler birbirinin üstüne kurulu: sırayla yap, aynı klasörde kal.</p><p>"Derine in" başlıklı kapalı bölümler ikinci tur içindir. Ana akışı onlarsız da anlarsın; mülakatta fark yaratan ayrıntılar orada.</p></div>
 </div></section>
 
 <section id="alanlar"><div class="w"><h2>Üç alan</h2>
@@ -57,14 +57,44 @@ $ git status -s
 *.iml</pre></div>
 </div></section>
 
+<section id="nesne"><div class="w"><h2>Commit'in içinde ne var?</h2>
+<p class="lead">Üç tür nesne: içerik, klasör listesi ve commit. Her birinin adı, kendi içeriğinin hash'i.</p>
+<div class="uc"><div class="kutu"><b>blob</b><p>Bir dosyanın yalnızca <b>içeriği</b>. Adını bile bilmez.</p></div><div class="kutu"><b>tree</b><p>Bir klasör: hangi ad, hangi blob'u ya da alt tree'yi gösteriyor.</p></div><div class="kutu"><b>commit</b><p>Kök tree'nin hash'i, ebeveyn, yazar, tarih ve mesaj.</p></div></div>
+<div class="deney"><h4>Deney 2: commit'i aç</h4>
+<p><b>Önce tahmin et:</b> <code>not.txt</code> ve birebir kopyası <code>ikiz.txt</code> depoda kaç blob olarak durur? Değişmeyen <code>not.txt</code> ikinci commit'te yeniden mi saklanır?</p>
+<pre class="komut">git restore not.txt
+cp not.txt ikiz.txt
+echo merhaba > oku.txt
+git add . && git commit -m 'Iki dosya ekle'
+git cat-file -p HEAD
+git cat-file -p 'HEAD^{tree}'
+git cat-file -p 'HEAD~1^{tree}'</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ git cat-file -p HEAD
+<u>tree 9ffd48e81e7a8e315bbbcae172f439e03b16cc7a</u>
+<u>parent 1c5de3ed3a666812e525fc5fc0ba9bac6164e7e2</u>
+author Onur &lt;o@example.com&gt; 1797408000 +0300
+committer Onur &lt;o@example.com&gt; 1797408000 +0300
+
+Iki dosya ekle
+$ git cat-file -p 'HEAD^{tree}'
+100644 blob <u>d36f6e618fb28f81d6fec4147953b234400dfede</u>	ikiz.txt
+100644 blob <u>d36f6e618fb28f81d6fec4147953b234400dfede</u>	not.txt
+100644 blob e995d8e1c89654fd0a6453c2da61fb6e9da262e6	oku.txt
+$ git cat-file -p 'HEAD~1^{tree}'
+100644 blob <u>d36f6e618fb28f81d6fec4147953b234400dfede</u>	not.txt</pre><p>Üç satırda da aynı blob: <code>d36f6e6</code>. İçerik aynıysa hash aynıdır, o hâlde Git onu <b>bir kez</b> saklar. İkinci commit, <code>not.txt</code>'yi kopyalamadı; eski blob'u yeniden gösterdi.</p><p>"Her commit tam fotoğraf" ile "depo şişmiyor" bu yüzden çelişmez: fotoğraf, değişmeyen dosyalar için yalnızca bir hash satırıdır.</p></div></details></div>
+<p>Bu model üç şeyi birden açıklar:</p>
+<ul><li><b>Commit değiştirilemez.</b> İçindeki tek harf değişse hash'i değişir, yani başka bir commit olur.</li><li><b>Değişiklik zincirleme yayılır.</b> Ebeveynin hash'i çocuğun içinde yazar. Eski bir commit'i değiştirirsen ondan sonrakilerin hepsinin hash'i değişir.</li><li><b>Fark saklanmaz, hesaplanır.</b> <code>git diff</code> ve <code>git show</code>, iki tree'yi o an karşılaştırır.</li></ul>
+<details class="derin"><summary>Derine in: büyük dosyada tek satır değişirse?</summary><div><p>Yeni bir blob oluşur, dosyanın tamamı yeniden yazılır (sıkıştırılmış hâlde). Git bunu sonradan toparlar: <code>git gc</code> ve push sırasında benzer nesneleri bir <b>packfile</b> içinde birbirine göre fark olarak paketler. Bu bir depolama ayrıntısıdır; model değişmez, sen hep tam içerik görürsün.</p><p>Pratik sonucu: büyük ikili dosyalar iyi sıkışmadığı için depoyu kalıcı olarak şişirir. Dosyayı sonraki commit'te silmek de yetmez, eski commit hâlâ onu gösterir.</p></div></details>
+</div></section>
+
 <section id="geri"><div class="w"><h2>Geri alma</h2>
 <p class="lead">Tek soru sor: bu değişiklik commit'lendi mi?</p>
 <div class="tb"><table class="stack"><thead><tr><th>İstediğin</th><th>Komut</th><th>Risk</th></tr></thead><tbody>
 <tr><td>Add'i geri al, dosya dursun</td><td><code>git restore --staged dosya</code></td><td>Yok</td></tr>
 <tr><td>Diskteki değişikliği at</td><td><code>git restore dosya</code></td><td><b>Geri gelmez</b></td></tr>
 <tr><td>Son commit'i düzelt</td><td><code>git commit --amend</code></td><td>Push'landıysa yapma</td></tr></tbody></table></div>
-<p>Commit'lenmiş bir şeyi Git neredeyse her zaman geri getirebilir. Hiç add ya da commit edilmemiş bir değişikliği getiremez, çünkü onu hiç görmedi.</p>
-<p><code>--amend</code> adı yanıltıcıdır: commit'i düzeltmez, <b>yerine yenisini koyar</b>. Deney 1'in deposunda mesajı değiştirdiğimde hash <code>2725cff</code> iken <code>79946fc</code> oldu. Mesaj hash'e girdiği için başka türlü olamazdı.</p>
+<p>Commit'lenmiş bir şeyi Git neredeyse her zaman geri getirebilir. Hiç add ya da commit edilmemiş bir değişikliği getiremez, çünkü onu hiç görmedi. İlk yarısını Deney 7'de kendin kanıtlayacaksın.</p>
+<p><code>--amend</code> adı yanıltıcıdır: commit'i düzeltmez, <b>yerine yenisini koyar</b>. Yalnızca mesajı değiştirsen bile hash değişir, çünkü mesaj commit nesnesinin içinde yazar.</p>
 <div class="kutu"><b>Eski kaynaklarda göreceksin</b><p><code>git checkout -- dosya</code> ile <code>git restore dosya</code> aynı işi yapar; <code>git reset HEAD dosya</code> ile <code>git restore --staged dosya</code> da öyle. Yeni komutlar Git 2.23 ile geldi. <code>reset</code>'in tamamı bir sonraki dersin konusu.</p></div>
 </div></section>
 
@@ -72,13 +102,12 @@ $ git status -s
 <p class="lead">Bir commit'in hash'ini tutan, 40 karakterlik bir dosya. Hepsi bu.</p>
 <p>Her commit ebeveynini bildiği için tek bir hash bütün geçmişe ulaşmaya yeter. Dal açmak o yüzden anlıktır: hiçbir dosya kopyalanmaz.</p>
 <p>Peki Git hangi dalda olduğunu nereden bilir? <b>HEAD</b>'den. HEAD çoğu zaman bir dalı gösterir. Commit attığında ilerleyen, yalnızca HEAD'in gösterdiği daldır.</p>
-<div class="deney"><h4>Deney 2: dalı diskte gör</h4>
+<div class="deney"><h4>Deney 3: dalı diskte gör</h4>
 <p><b>Önce tahmin et:</b> yeni açılan <code>deney</code> dalının dosyasında ne yazar?</p>
 <pre class="komut">cat .git/HEAD
 cat .git/refs/heads/main
 git branch deney
 cat .git/refs/heads/deney
-git restore not.txt
 git switch deney
 cat .git/HEAD
 echo a > a.txt && git add a.txt && git commit -m 'A ekle'
@@ -87,23 +116,37 @@ ls</pre>
 <details><summary>Çıktı ve açıklaması</summary><div><pre>$ cat .git/HEAD
 ref: refs/heads/main
 $ cat .git/refs/heads/main
-<u>79946fc357a723e183f0b4053276bb80f3b68222</u>
+<u>0102dafa4c62d10b4bd8a7d40659d7fc99485e37</u>
 $ cat .git/refs/heads/deney
-<u>79946fc357a723e183f0b4053276bb80f3b68222</u>
+<u>0102dafa4c62d10b4bd8a7d40659d7fc99485e37</u>
 $ git switch deney
+Switched to branch 'deney'
 $ cat .git/HEAD
 ref: refs/heads/deney
 $ git switch main
+Switched to branch 'main'
 $ ls
-not.txt</pre><p>İki dal aynı hash'i gösteriyor. <code>switch</code> yalnızca HEAD'i değiştirdi ve working tree'yi o commit'e göre düzenledi. Son <code>ls</code>'te <code>a.txt</code>'nin olmaması kayıp demek değil; <code>deney</code> dalında duruyor.</p><p>Varsayılan dalın adı sende <code>master</code> ise komutlarda <code>main</code> yerine onu yaz. Anlamı aynı.</p></div></details></div>
-<p><code>git switch -c yeni-dal</code> dalı açar ve geçer. Eski yazımı <code>git checkout -b yeni-dal</code>'dır. Dal silmek de yalnızca işaretçiyi siler: <code>git branch -d</code>, commit'leri başka yerden ulaşılamaz olacaksa seni durdurur, <code>-D</code> durdurmaz.</p>
+ikiz.txt
+not.txt
+oku.txt</pre><p>İki dal aynı hash'i gösteriyor. <code>switch</code> yalnızca HEAD'i değiştirdi ve working tree'yi o commit'e göre düzenledi. Son <code>ls</code>'te <code>a.txt</code>'nin olmaması kayıp demek değil; <code>deney</code> dalında duruyor.</p><p>Varsayılan dalın adı sende <code>master</code> ise komutlarda <code>main</code> yerine onu yaz. Anlamı aynı.</p></div></details></div>
+<p><code>git switch -c yeni-dal</code> dalı açar ve geçer. Eski yazımı <code>git checkout -b yeni-dal</code>'dır. Dal silmek de yalnızca işaretçiyi siler. <code>git branch -d</code>, dal takip ettiği uzak dala (yoksa bulunduğun HEAD'e) birleştirilmemişse seni durdurur; <code>-D</code> durdurmaz.</p>
+<h3>HEAD bir dalı göstermezse: detached HEAD</h3>
+<p><code>git switch --detach HEAD~1</code> dersen <code>.git/HEAD</code> içinde artık <code>ref: ...</code> değil, doğrudan bir commit hash'i yazar. Eski bir sürümü incelemek için gayet güvenlidir.</p>
+<p>Sorun, o hâldeyken commit atınca başlar: commit oluşur ama onu gösteren bir dal yoktur. Başka dala geçtiğin an ulaşılamaz kalır. Çözüm basit: ayrılmadan önce <code>git switch -c yeni-dal</code>.</p>
+<details class="derin"><summary>Derine in: .git/refs/heads altında dalımı bulamıyorum</summary><div><p>Git, ref'leri zamanla tek bir <code>.git/packed-refs</code> dosyasında toplar (<code>git gc</code> bunu yapar). O an <code>refs/heads</code> klasörü boş görünebilir, dal yine yerindedir. Bu yüzden betiklerde dosyayı değil <code>git rev-parse main</code> komutunu kullan.</p><p>Yeni depolar <code>reftable</code> adlı başka bir biçim de kullanabilir. "Dal bir hash tutar" fikri değişmez, yalnızca saklandığı yer değişir.</p></div></details>
 </div></section>
 
 <section id="merge"><div class="w"><h2>Merge</h2>
 <p class="lead">İki durum var ve hangisinin olacağına tarihin şekli karar verir.</p>
 <div class="iki"><div class="kutu"><b>Fast-forward</b><p>Bulunduğun dal, birleştirdiğin dalın atasıysa yalnızca işaretçi ilerler. Yeni commit oluşmaz.</p></div><div class="kutu"><b>Üç yönlü merge</b><p>Tarihler ayrıldıysa Git iki ucu ve <b>ortak atayı</b> karşılaştırır, iki ebeveynli bir merge commit'i üretir.</p></div></div>
-<p>Ortak ata neden gerekli? İki dosya farklıysa hangisinin değiştiğini yalnızca iki uca bakarak bilemezsin. Ortak ata, "önce nasıldı?" sorusunu cevaplar. İki taraf da <b>aynı satırları</b> farklı değiştirdiyse Git karar veremez ve conflict çıkar.</p>
-<div class="deney"><h4>Deney 3: iki merge türü</h4>
+<p>Ortak ata neden gerekli? İki dosya farklıysa hangisinin değiştiğini yalnızca iki uca bakarak bilemezsin. Ortak ata, "önce nasıldı?" sorusunu cevaplar.</p>
+<div class="tb"><table class="stack"><thead><tr><th>Ortak atada</th><th>Senin dalında</th><th>Öteki dalda</th><th>Sonuç</th></tr></thead><tbody>
+<tr><td>mavi</td><td>mavi</td><td>kırmızı</td><td>kırmızı: yalnızca öteki değiştirmiş</td></tr>
+<tr><td>mavi</td><td>yeşil</td><td>mavi</td><td>yeşil: yalnızca sen değiştirmişsin</td></tr>
+<tr><td>mavi</td><td>yeşil</td><td>yeşil</td><td>yeşil: ikiniz de aynısını yapmışsınız</td></tr>
+<tr><td>mavi</td><td>yeşil</td><td>kırmızı</td><td><b>conflict</b>: Git tahmin etmez</td></tr></tbody></table></div>
+<p>İlk iki satıra dikkat et: ortak atayı görmeseydin ikisi de "biri mavi, biri değil" diye aynı görünürdü.</p>
+<div class="deney"><h4>Deney 4: iki merge türü</h4>
 <p><b>Önce tahmin et:</b> aşağıdaki iki merge'den hangisi yeni commit üretir?</p>
 <pre class="komut">git merge deney
 git switch -c ozellik
@@ -112,21 +155,49 @@ git switch main
 echo c > c.txt && git add c.txt && git commit -m 'C ekle'
 git branch yedek
 git merge ozellik -m 'ozellik dalini birlestir'
+git branch merge-sonucu
 git log --oneline --graph --all</pre>
 <details><summary>Çıktı ve açıklaması</summary><div><pre>$ git merge deney
-Updating 79946fc..baa8f35
+Updating 0102daf..241d117
 <u>Fast-forward</u>
 $ git merge ozellik -m 'ozellik dalini birlestir'
 <u>Merge made by the 'ort' strategy.</u>
 $ git log --oneline --graph --all
-*   2d0fbbc ozellik dalini birlestir
+*   b5cc1a9 ozellik dalini birlestir
 |\
-| * 48ee449 B ekle
-* | 374455a C ekle
+| * c575590 B ekle
+* | a1545a9 C ekle
 |/
-* baa8f35 A ekle
-* 79946fc Notu ekle</pre><p>İlkinde <code>main</code> yerinde saymıştı, işaretçi ilerledi. İkincisinde iki dalda da yeni commit olduğu için merge commit'i gerekti. <code>yedek</code> dalını sonraki deney için açtık: merge'den önceki <code>main</code>'i gösteriyor.</p></div></details></div>
-<p class="mu">Conflict çözme, pazar günkü deney bloğunda. Şimdilik bil: Git dosyaya <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> ve <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> işaretleri koyar, sen düzeltip <code>git add</code> edersin, sonra commit'lersin. Vazgeçmek için <code>git merge --abort</code>.</p>
+* 241d117 A ekle
+* 0102daf Iki dosya ekle
+* 1c5de3e Not ekle</pre><p>İlkinde <code>main</code> yerinde saymıştı, işaretçi ilerledi. İkincisinde iki dalda da yeni commit olduğu için merge commit'i gerekti. <code>yedek</code> dalını sonraki deney için açtık: merge'den önceki <code>main</code>'i gösteriyor. <code>merge-sonucu</code> da karşılaştırma için.</p></div></details></div>
+<div class="deney"><h4>Deney 5: çakışmayı ortak atasıyla oku</h4>
+<p><b>Önce tahmin et:</b> conflict işaretlerinin arasında kaç farklı değer göreceksin, iki mi üç mü?</p>
+<pre class="komut">git config merge.conflictStyle diff3
+echo 'renk=mavi' > ayar.txt && git add ayar.txt && git commit -m 'Ayar ekle'
+git switch -c kirmizi
+echo 'renk=kirmizi' > ayar.txt && git commit -am 'Kirmizi yap'
+git switch main
+echo 'renk=yesil' > ayar.txt && git commit -am 'Yesil yap'
+git merge kirmizi
+cat ayar.txt
+git status -s
+git merge --abort</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ git merge kirmizi
+Auto-merging ayar.txt
+<u>CONFLICT (content): Merge conflict in ayar.txt</u>
+Automatic merge failed; fix conflicts and then commit the result.
+$ cat ayar.txt
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+<u>renk=yesil</u>
+||||||| ecf278d
+<u>renk=mavi</u>
+=======
+<u>renk=kirmizi</u>
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; kirmizi
+$ git status -s
+UU ayar.txt</pre><p>Üç değer: en üstte senin dalın, <code>|||||||</code> ile <code>=======</code> arasında <b>ortak ata</b>, altta öteki dal. Orta bölüm varsayılan ayarda gösterilmez; <code>diff3</code> bunun için. Ortayı görünce "kim neyi neden değiştirdi" sorusu kendiliğinden cevaplanır. Kalıcı yapmak istersen <code>--global</code> ekle.</p><p>Çözmek için dosyayı olması gereken hâline getirir, işaretleri siler, <code>git add</code> ve <code>git commit</code> dersin. <code>add</code> burada "çözdüm" anlamına gelir. Biz <code>--abort</code> ile vazgeçtik; baştan sona çözmeyi pazar günkü deneyde yapacaksın.</p></div></details></div>
+<div class="kutu tuzak"><b>Conflict çıkmaması, kodun doğru olduğu anlamına gelmez</b><p>Git satırlara bakar, anlama bakmaz. Sen bir metodun adını değiştirirken arkadaşın başka bir dosyada eski adla yeni bir çağrı eklediyse merge temiz geçer, proje derlenmez. Merge'den sonra derle ve testleri çalıştır.</p></div>
 </div></section>
 
 <section id="rebase"><div class="w"><h2>Rebase</h2>
@@ -134,28 +205,61 @@ $ git log --oneline --graph --all
 <p><code>ozellik</code> dalındayken <code>git rebase main</code> dediğinde:</p>
 <ol><li>İki dalın ortak atası bulunur.</li><li>Senin dalındaki her commit'in getirdiği değişiklik (yama) ayrılır.</li><li>Dalın <code>main</code>'in ucuna taşınır.</li><li>Yamalar sırayla uygulanır ve her biri için <b>yeni bir commit</b> oluşur.</li></ol>
 <p>Neden yeni? Ebeveyn değişti. Ebeveyn, hash'in hesabına giriyor. O hâlde aynı değişiklik, aynı mesaj ve aynı yazar bile olsa hash farklıdır. Commit taşınmaz; <b>kopyası yazılır, eskisi terk edilir</b>.</p>
-<div class="deney"><h4>Deney 4: aynı içerik, farklı tarih</h4>
-<p><b>Önce tahmin et:</b> rebase'in sonucundaki dosyalar, Deney 3'teki merge'in sonucuyla aynı mı?</p>
+<div class="deney"><h4>Deney 6: aynı içerik, farklı tarih</h4>
+<p><b>Önce tahmin et:</b> rebase'in sonucundaki dosyalar, Deney 4'teki merge'in sonucuyla aynı mı?</p>
 <pre class="komut">git switch -c ozellik2 ozellik
 git rebase yedek
 git log --oneline --graph ozellik ozellik2
-git rev-parse 'main^{tree}' 'ozellik2^{tree}'</pre>
+git rev-parse 'merge-sonucu^{tree}' 'ozellik2^{tree}'</pre>
 <details><summary>Çıktı ve açıklaması</summary><div><pre>$ git log --oneline --graph ozellik ozellik2
-* <u>48ee449</u> B ekle
-| * <u>f158f21</u> B ekle
-| * 374455a C ekle
+* <u>c575590</u> B ekle
+| * <u>0d1007c</u> B ekle
+| * a1545a9 C ekle
 |/
-* baa8f35 A ekle
-* 79946fc Notu ekle
-$ git rev-parse 'main^{tree}' 'ozellik2^{tree}'
-<u>df117da70ea46bdadd5480f7fd3fc6e84e030c25</u>
-<u>df117da70ea46bdadd5480f7fd3fc6e84e030c25</u></pre><p>"B ekle" artık iki tane: eskisi <code>48ee449</code>, yenisi <code>f158f21</code>. Son komut, bir commit'in dosya ağacının hash'ini yazdırır. İkisi aynı: <b>merge ile rebase aynı dosyalara ulaştı, yalnızca tarih farklı</b>.</p></div></details></div>
+* 241d117 A ekle
+* 0102daf Iki dosya ekle
+* 1c5de3e Not ekle
+$ git rev-parse 'merge-sonucu^{tree}' 'ozellik2^{tree}'
+<u>0c41ed5ea441206a145922b73b7163a8a88ce457</u>
+<u>0c41ed5ea441206a145922b73b7163a8a88ce457</u></pre><p>"B ekle" artık iki tane: eskisi <code>c575590</code>, yenisi <code>0d1007c</code>. Son komut, bir commit'in dosya ağacının hash'ini yazdırır. İkisi aynı: <b>merge ile rebase aynı dosyalara ulaştı, yalnızca tarih farklı</b>.</p></div></details></div>
+<h3>Rebase sırasında conflict</h3>
+<p>Merge iki ucu <b>bir kez</b> karşılaştırır. Rebase ise commit'lerini tek tek uygular, o yüzden her commit'te ayrı ayrı durabilir. Aynı satıra dokunan üç commit'lik bir dalda denedim: merge bir kez, rebase üç kez çakıştı.</p>
+<p>Durduğunda dosyayı düzelt, <code>git add</code> de, sonra <code>git rebase --continue</code>. Her şeyi baştaki hâline döndürmek için <code>git rebase --abort</code>.</p>
+<details class="derin"><summary>Derine in: rebase'de "ours" ve "theirs" neden ters?</summary><div><p>Deney 5'teki <code>kirmizi</code> dalındayken <code>git rebase main</code> dersen conflict şöyle görünür:</p><pre>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+<u>renk=yesil</u>
+||||||| parent of 7d1e6ae (Kirmizi yap)
+renk=mavi
+=======
+<u>renk=kirmizi</u>
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; 7d1e6ae (Kirmizi yap)</pre><p>Sen <code>kirmizi</code> dalındasın, ama <code>HEAD</code> tarafında <code>main</code>'in yeşili var. Çünkü rebase önce <code>main</code>'in ucuna geçer, sonra senin commit'lerini oraya dışarıdan gelen yamalar gibi uygular. Bu yüzden <code>git checkout --ours dosya</code>, merge'de senin dalını, rebase'de <b>karşı dalı</b> seçer. Ezberleme, "HEAD şu an nerede?" diye sor.</p></div></details>
+</div></section>
+
+<section id="kayip"><div class="w"><h2>Terk edilen commit nereye gider?</h2>
+<p class="lead">Hiçbir yere. Git yalnızca onu gösteren işaretçiyi kaybetmiştir.</p>
+<p><code>git reflog</code>, HEAD'in uğradığı her yeri senin bilgisayarında sırayla kaydeder. <code>HEAD@{1}</code>, "HEAD'in bir önceki konumu" demektir. Rebase, amend, reset ya da dal silme sonrası geri dönüş yolu budur.</p>
+<div class="deney"><h4>Deney 7: silinen dalı kurtar</h4>
+<p><b>Önce tahmin et:</b> <code>-D</code> ile silinen dalın commit'i <code>git log --all</code> çıktısında görünür mü?</p>
+<pre class="komut">echo onemli > onemli.txt && git add onemli.txt && git commit -m 'Onemli is'
+git switch main
+git branch -D ozellik2
+git log --oneline --all --grep 'Onemli'
+git reflog -2
+git branch kurtarilan 'HEAD@{1}'
+git log --oneline -1 kurtarilan</pre>
+<details><summary>Çıktı ve açıklaması</summary><div><pre>$ git log --oneline --all --grep 'Onemli'
+$ git reflog -2
+c644c05 HEAD@{0}: checkout: moving from ozellik2 to main
+8c1f783 <u>HEAD@{1}</u>: commit: Onemli is
+$ git branch kurtarilan 'HEAD@{1}'
+$ git log --oneline -1 kurtarilan
+<u>8c1f783 Onemli is</u></pre><p><code>log --all</code> hiçbir şey yazmadı, çünkü yalnızca dal ve etiketlerden ulaşılanları gezer. Reflog ise commit'i biliyordu. Ona yeni bir işaretçi koymak, "kurtarmanın" tamamı.</p></div></details></div>
+<p><b>Sınırı:</b> reflog yalnızca senin klonunda vardır, push'lanmaz ve süresiz değildir. Ulaşılamayan kayıtlar varsayılan olarak 30 gün sonra temizlenmeye açık hâle gelir. Hiç commit'lenmemiş iş ise burada da yoktur.</p>
 </div></section>
 
 <section id="tehlike"><div class="w"><h2>Rebase ne zaman tehlikeli?</h2>
 <p class="lead">Başkasının üzerine iş yaptığı commit'leri yeniden yazdığında.</p>
 <p>Sen eskisini terk edersin, ama arkadaşının deposunda eskisi hâlâ durur ve onun commit'leri eskinin üstündedir. Git iki farklı hash görür, ikisini ayrı iş sanar.</p>
-<div class="deney"><h4>Deney 5: paylaşılan dalı rebase et</h4>
+<div class="deney"><h4>Deney 8: paylaşılan dalı rebase et</h4>
 <p>Derste kullanılan betik bir sunucu ve iki klon hazırlar. Ayşe B commit'ini paylaşmış, sen onun üstüne D'yi yazmışsın. <a href="kurulum.sh" download>kurulum.sh</a> dosyasını boş bir klasöre koy ve çalıştır. Önce Ayşe ol:</p>
 <pre class="komut">bash kurulum.sh
 cd rebase-deneyi/ayse
@@ -164,32 +268,42 @@ git push
 git push --force-with-lease</pre>
 <p>Şimdi kendi deposuna geç. <b>Önce tahmin et:</b> pull'dan sonra log'da kaç tane B olacak?</p>
 <pre class="komut">cd ../ben
+git status -sb
+git fetch
+git status -sb
 git branch yedek
 git pull --no-rebase --no-edit
 git log --oneline --graph</pre>
 <details><summary>Çıktı ve açıklaması</summary><div><pre>$ git push
- ! [rejected]        ozellik -> ozellik (non-fast-forward)
+ ! [rejected]        ozellik -&gt; ozellik (non-fast-forward)
+hint: Updates were rejected because the tip of your current branch is behind
 $ git push --force-with-lease
- + 329532d...ccf7ada ozellik -> ozellik (forced update)
-
+ + 7c3738c...efb9a41 ozellik -&gt; ozellik (forced update)
+$ git status -sb
+## ozellik...origin/ozellik <u>[ahead 1]</u>
+$ git fetch
+ + 7c3738c...efb9a41 ozellik    -&gt; origin/ozellik  (forced update)
+$ git status -sb
+## ozellik...origin/ozellik <u>[ahead 2, behind 2]</u>
 $ git log --oneline --graph
-*   1e3fd5c Merge branch 'ozellik' of ...
+*   7eeb557 Merge branch 'ozellik' of ...
 |\
-| * <u>ccf7ada B</u>
-| * 4b64547 C
-* | cc52e21 D
-* | <u>329532d B</u>
+| * <u>efb9a41 B</u>
+| * 8ed0c48 C
+* | c8c2677 D
+* | <u>7c3738c B</u>
 |/
-* ca12e6a A</pre><p>İki B var. İlk <code>push</code>'un reddedilmesi bir uyarıydı: sunucudaki tarih, Ayşe'nin yeni tarihinin içinde değil. Zorlayınca sorun sana geçti. Sen bunu push'larsan Ayşe'nin kurtulmak istediği eski B herkese geri döner.</p></div></details>
+* 7ce4ddf A</pre><p>Önce iki <code>status</code> satırına bak. Fetch'ten önce "1 önde" diyordu; sunucuda her şey değişmişti ama senin yer imin eskiydi. Fetch'ten sonra "2 önde, 2 geride": eski B ile D sende, C ile yeni B onlarda.</p><p>Log'da iki B var. İlk <code>push</code>'un reddedilmesi bir uyarıydı: sunucudaki tarih, Ayşe'nin yeni tarihinin içinde değil. Zorlayınca sorun sana geçti. Sen bunu push'larsan Ayşe'nin kurtulmak istediği eski B herkese geri döner.</p></div></details>
 <p>Şimdi pull'dan önceki hâle dön ve bu kez rebase ile çek:</p>
 <pre class="komut">git reset --hard yedek
 git pull --rebase
 git log --oneline --graph</pre>
 <details><summary>Çıktı ve açıklaması</summary><div><pre>$ git log --oneline --graph
-* 1cf8074 D
-* ccf7ada B
-* 4b64547 C
-* ca12e6a A</pre><p>Tarih temiz. Git, eski B ile yeni B'nin aynı değişikliği yaptığını anladı ve yalnızca sana ait olan D'yi taşıdı. Bunu hash'ten değil, değişikliğin kendisinden hesapladığı <b>patch-id</b>'den anlar. Ayşe rebase sırasında B'nin içeriğini de değiştirseydi bu eşleşme tutmayabilir, conflict çıkabilirdi.</p></div></details></div>
+* 3f41caa D
+* efb9a41 B
+* 8ed0c48 C
+* 7ce4ddf A</pre><p>Tarih temiz. Git, eski B ile yeni B'nin aynı değişikliği yaptığını anladı ve yalnızca sana ait olan D'yi taşıdı. Bunu hash'ten değil, değişikliğin kendisinden hesapladığı <b>patch-id</b>'den anlar. Ayşe rebase sırasında B'nin içeriğini de değiştirseydi bu eşleşme tutmayabilir, conflict çıkabilirdi.</p></div></details></div>
+<p>Ayşe'nin reddedilen push'unda Git'in verdiği ipucuna da dikkat et: "use 'git pull' before pushing again". Kendi dalını <b>bilerek</b> rebase ettiysen bu öneri yanlış yoldur; pull dersen eski ve yeni commit'leri kendi elinle birleştirirsin.</p>
 <p>Aynı durumu en üstteki grafikte "Paylaşılan dal" senaryosuyla da izleyebilirsin.</p>
 <h3>Kural</h3>
 <div class="tb"><table class="stack"><thead><tr><th>Durum</th><th>Rebase</th></tr></thead><tbody>
@@ -197,9 +311,10 @@ git log --oneline --graph</pre>
 <tr><td>Push'ladın ama dalda yalnızca sen çalışıyorsun</td><td>Olur, <code>--force-with-lease</code> ile</td></tr>
 <tr><td>Başkası o commit'lerin üstüne iş yaptı</td><td><b>Yapma</b>, merge kullan</td></tr></tbody></table></div>
 <div class="kutu tuzak"><b>--force yerine --force-with-lease</b><p><code>--force</code> sunucuda ne varsa ezer. <code>--force-with-lease</code>, sunucudaki dal senin en son gördüğün hâlden farklıysa durur; böylece arkadaşının yeni push'unu silmezsin. (Pro Git'in bu bölümünde yok, ama ekip işinde standart alışkanlık.)</p></div>
+<details class="derin"><summary>Derine in: --force-with-lease ne zaman korumaz?</summary><div><p>"Son gördüğün hâl" dediği şey <code>origin/dal</code> yer imidir. IDE'ler arka planda kendiliğinden <code>fetch</code> yapabilir; yer imi güncellenir, sen arkadaşının commit'ini hiç görmemiş olsan bile koşul sağlanır ve push onu ezer. İki klonla denedim: fetch yokken <code>rejected (stale info)</code>, fetch'ten sonra <code>forced update</code> çıktı.</p><p>Git 2.30 ile gelen <code>--force-with-lease --force-if-includes</code>, uzaktaki commit'in gerçekten senin yerel geçmişine girip girmediğine de bakar. Aynı denemede push'u durdurdu.</p></div></details>
 <h3>Merge mi, rebase mi?</h3>
 <p>Tarihi <b>olanların kaydı</b> olarak görüyorsan merge: paralel çalışma ve birleşme anı görünür kalır. <b>Okunacak bir anlatı</b> olarak görüyorsan rebase: düz ve temiz bir çizgi. Yaygın orta yol: kendi dalını push'tan önce rebase ile temizle, paylaştıktan sonra dokunma.</p>
-<div class="kutu kaynak"><b>Orijinalden oku, 5 dakika</b><p>Pro Git 3.6'daki <a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing#_rebase_peril">The Perils of Rebasing</a> ve hemen ardındaki "Rebase When You Rebase". Bugünkü iki bölümden asıl metnini okumanı önerdiğim tek yer burası. Deney 5'i yaptıktan sonra çok kolay gelecek.</p></div>
+<div class="kutu kaynak"><b>Orijinalden oku, 5 dakika</b><p>Pro Git 3.6'daki <a href="https://git-scm.com/book/en/v2/Git-Branching-Rebasing#_rebase_peril">The Perils of Rebasing</a> ve hemen ardındaki "Rebase When You Rebase". Bugünkü iki bölümden asıl metnini okumanı önerdiğim tek yer burası. Deney 8'i yaptıktan sonra çok kolay gelecek.</p></div>
 </div></section>
 
 <section id="uzak"><div class="w"><h2>Uzak depo ve etiketler</h2>
@@ -224,11 +339,19 @@ git log --oneline --graph</pre>
 <tr><td>Reset'in üç modu</td><td>Sıradaki ders: 7.7 Reset Demystified</td></tr></tbody></table></div>
 </div></section>
 
+<section id="vakalar"><div class="w"><h2>Vakalar</h2>
+<p class="lead">Test hatırladığını, vaka anladığını ölçer. Cevabını gerekçesiyle yaz, sonra çözümü aç.</p>
+<div class="kutu vaka"><b>1. Parola commit'lendi</b><p><code>application.properties</code> dosyasını veritabanı parolasıyla commit'ledin. Sonra fark edip dosyayı sildin, <code>.gitignore</code>'a ekledin ve yeniden commit'ledin. Parola güvende mi? Push'ladıysan ve push'lamadıysan ne yaparsın?</p><details><summary>Çözüm</summary><div><p><b>Güvende değil.</b> Yeni commit eskisini değiştirmez; eski commit'in tree'si hâlâ parolalı blob'u gösterir.</p><p>Push'lamadıysan o commit'leri yeniden yaz: son commit ise <code>--amend</code>, daha gerideyse sıradaki derste göreceğin <code>reset --soft</code>. Push'ladıysan <b>önce parolayı değiştir</b>. Tarihi temizlemek ikinci iştir, çünkü klonlamış olan herkeste eski commit zaten var.</p></div></details></div>
+<div class="kutu vaka"><b>2. PR'ın geride kaldı</b><p>Dalında 6 commit var, <code>main</code> 12 commit ilerlemiş. Ekip lideri "main'i dalına al" diyor. <code>merge main</code> mi, <code>rebase main</code> mi? Kararın hangi sorulara bağlı?</p><details><summary>Çözüm</summary><div><p>Önce: <b>bu dalda başkası çalışıyor mu?</b> Çalışıyorsa merge. Yalnızca sen çalışıyorsan rebase düz bir tarih bırakır, karşılığında force push gerekir.</p><p>Sonra: 6 commit aynı satırlara dokunuyorsa rebase seni defalarca durdurabilir, merge bir kez durdurur. İnceleme başladıysa rebase, yorum yapılmış commit'lerin hash'ini değiştirir. Ekibin bir kuralı varsa o kazanır. Dosyaların son hâli iki yolda da aynı olmalıdır.</p></div></details></div>
+<div class="kutu vaka"><b>3. 5 önde, 3 geride</b><p>Yalnızca senin çalıştığın, 3 commit'lik push'lanmış dalını, 2 commit ilerlemiş <code>main</code> üzerine rebase ettin. <code>git status</code> "5 önde, 3 geride" diyor, <code>push</code> reddedildi, Git <code>git pull</code> öneriyor. Ne oldu, ne yaparsın?</p><details><summary>Çözüm</summary><div><p>Geride görünen 3, sunucudaki eski commit'lerin. Önde görünen 5 ise onların 3 yeni kopyası ve <code>main</code>'den gelen 2 commit. Hash'ler farklı olduğu için Git eskiyle yeniyi eşleştirmiyor.</p><p><b>Pull deme.</b> Eski ve yeni kopyaları birleştirip Deney 8'deki karmaşayı kendin üretirsin. Dal yalnızca senin olduğu için doğrusu <code>git push --force-with-lease</code>.</p></div></details></div>
+<div class="kutu vaka"><b>4. "Commit'lerim silindi"</b><p>Bir arkadaşın detached HEAD'deyken iki commit attı, <code>git switch main</code> dedi ve commit'leri artık bulamıyor. Ne olduğunu ona çizerek anlat ve kurtar.</p><details><summary>Çözüm</summary><div><p>HEAD doğrudan commit'i gösteriyordu. Commit'ler oluştu ama hiçbir dal ilerlemedi. HEAD <code>main</code>'e dönünce onları gösteren işaretçi kalmadı.</p><p><code>git reflog</code> ile son commit'i bul (switch'ten hemen sonraysa <code>HEAD@{1}</code>) ve <code>git branch kurtarilan HEAD@{1}</code> de. Yalnızca <b>sonuncuyu</b> işaretlemek yeter: ilki onun ebeveyni olduğu için kendiliğinden ulaşılır olur.</p></div></details></div>
+</div></section>
+
 <section id="test"><div class="w"><h2>Kendini test et</h2><p class="lead">Yukarı dönüp bakmadan cevapla.</p><div id="test-alani"></div><div class="bar"><button id="test-sifirla">Testi sıfırla</button></div></div></section>
 
 <section id="kartlar"><div class="w"><h2>Anki kartları</h2><p class="lead">Önce cevabı yüksek sesle söyle, sonra aç.</p><div id="kart-alani"></div><div class="bar"><button class="ana" id="kart-kopyala">Kartları Anki için kopyala</button></div><p class="mu">Kopyalananı bir .txt dosyasına yapıştırıp Anki'de İçe Aktar de. Ayırıcı sekme, HTML'e izin ver açık olsun.</p></div></section>
 
-<section id="bitis"><div class="w"><h2>Bitiş</h2><p class="lead">Baştaki sorunun cevabını şimdi yeniden yaz ve ilk yazdığınla karşılaştır. Sonra dürüstçe işaretle.</p><div class="kutu"><div id="olcut-alani"></div></div><div class="bar"><button class="ana" id="ozet-kopyala">Duet için özeti kopyala</button></div>
+<section id="bitis"><div class="w"><h2>Bitiş</h2><p>Boş bir kâğıda, hiçbir yere bakmadan şunu çiz: <code>main</code> ve <code>ozellik</code> ayrışmış iki dal; bir kez merge, bir kez rebase sonrası. Her commit'in ebeveyn okunu ve eski commit'lerin ne olduğunu göster.</p><p class="lead">Baştaki sorunun cevabını şimdi yeniden yaz ve ilk yazdığınla karşılaştır. Sonra dürüstçe işaretle.</p><div class="kutu"><div id="olcut-alani"></div></div><div class="bar"><button class="ana" id="ozet-kopyala">Duet için özeti kopyala</button></div>
 <p>Kırmızı kalan varsa yarın ilk 10 dakikayı ona ayır. Kırmızıyı kapatmadan Reset konusuna geçmek zor gelir, çünkü o da "işaretçi taşıma" fikrine dayanıyor.</p>
 <h3>Kaynaklar</h3><ul><li><a href="https://git-scm.com/book/en/v2/Git-Basics-Getting-a-Git-Repository">Pro Git, 2. baskı, Böl. 2 Git Basics</a></li><li><a href="https://git-scm.com/book/en/v2/Git-Branching-Branches-in-a-Nutshell">Pro Git, 2. baskı, Böl. 3 Git Branching</a> (Scott Chacon ve Ben Straub, CC BY-NC-SA 3.0)</li></ul><p class="mu">Bu ders o bölümlerden yararlanılarak yeniden yazılmış bir uyarlamadır, çeviri değildir. Çıktılar Git 2.43 ile alındı.</p></div></section>
 </main>
@@ -247,7 +370,10 @@ DERS({
     'Paylaşılan bir dalı rebase etmenin arkadaşımın deposunda ne bozduğunu anlatabiliyorum.',
     'Bir merge\'in fast-forward mı olacağını, merge commit\'i mi üreteceğini önceden söyleyebiliyorum.',
     'Working tree, index ve HEAD commit\'ini ayırt edip <code>git diff</code> ile <code>git diff --staged</code> farkını biliyorum.',
-    '<code>fetch</code> ile <code>pull</code> farkını ve <code>origin/main</code>\'in ne olduğunu biliyorum.'
+    '<code>fetch</code> ile <code>pull</code> farkını ve <code>origin/main</code>\'in ne olduğunu biliyorum.',
+    'Commit, tree ve blob\'un ne tuttuğunu ve eski bir commit\'i değiştirmenin sonrakileri neden değiştirdiğini açıklayabiliyorum.',
+    'Üç yönlü merge\'de ortak atanın neden gerektiğini bir örnekle gösterebiliyorum.',
+    'Kaybolmuş görünen bir commit\'i reflog ile kurtarabiliyorum.'
   ],
   test: [
     ['<code>git add</code> sonrasında dosyayı yeniden değiştirdin ve <code>git commit</code> yaptın. Commit\'te ne var?', ['Dosyanın son hâli', 'Add edildiği andaki hâli', 'İki hâli de', 'Hiçbiri, commit reddedilir'], 1, 'Commit index\'ten alınır. Index\'te add anındaki içerik duruyor.'],
@@ -255,16 +381,20 @@ DERS({
     ['Yeni bir dal açmak neden anlık sürer?', ['Dosyalar arka planda kopyalanır', 'Yalnızca bir hash içeren küçük bir dosya yazılır', 'Git dosyaları sıkıştırır', 'Dal ilk commit\'te oluşur'], 1, 'Dal bir işaretçidir. Geçmişe, gösterdiği commit\'in ebeveynleri üzerinden ulaşılır.'],
     ['<code>main</code> dalındasın ve <code>main</code>, <code>ozellik</code>\'in atası. <code>git merge ozellik</code> ne yapar?', ['İki ebeveynli commit üretir', '<code>ozellik</code>\'in commit\'lerini yeniden yazar', '<code>main</code> işaretçisini ileri alır', 'Conflict verir'], 2, 'Ayrışma yok, o hâlde birleştirilecek bir şey de yok: fast-forward.'],
     ['Rebase sonrasında commit hash\'leri neden değişir?', ['Git rastgele yeni hash verir', 'Dosya içerikleri her zaman değişir', 'Ebeveyn değişir ve ebeveyn hash\'in hesabına girer', 'Yazar bilgisi silinir'], 2, 'Hash; dosya ağacı, ebeveyn, yazar, tarih ve mesajdan hesaplanır.'],
-    ['Aynı iki dalı (conflict olmadan) bir kez merge, bir kez rebase ile birleştirdin. Fark nerede?', ['Dosyaların son hâlinde', 'Yalnızca tarihte', 'İkisinde de', 'Hiçbir yerde'], 1, 'Deney 4\'te iki sonucun ağaç hash\'i aynı çıktı.'],
+    ['Aynı iki dalı (conflict olmadan) bir kez merge, bir kez rebase ile birleştirdin. Fark nerede?', ['Dosyaların son hâlinde', 'Yalnızca tarihte', 'İkisinde de', 'Hiçbir yerde'], 1, 'Deney 6\'da iki sonucun ağaç hash\'i aynı çıktı.'],
     ['Arkadaşın, üzerine iş yaptığın dalı rebase edip force push yaptı. Düz merge ile pull edersen ne olur?', ['Senin commit\'lerin silinir', 'Aynı değişiklik tarihte iki farklı commit olarak görünür', 'Git otomatik düzeltir', 'Pull her zaman reddedilir'], 1, 'Eski commit sende, yenisi sunucuda. Merge ikisini de tarihe katar. <code>git pull --rebase</code> çoğu zaman temizler.'],
-    ['<code>git fetch</code> çalıştırdın. Hangisi değişmiş olabilir?', ['Working tree\'deki dosyalar', 'Yerel <code>main</code> dalın', '<code>origin/main</code> yer imi', 'Index'], 2, 'Fetch yalnızca indirir ve uzak takip dallarını günceller.']
+    ['<code>git fetch</code> çalıştırdın. Hangisi değişmiş olabilir?', ['Working tree\'deki dosyalar', 'Yerel <code>main</code> dalın', '<code>origin/main</code> yer imi', 'Index'], 2, 'Fetch yalnızca indirir ve uzak takip dallarını günceller.'],
+    ['On commit\'lik tarihte 4. commit\'in mesajını değiştirdin. Kaç commit\'in hash\'i değişir?', ['Yalnızca 4.', '4. ile 10. arasındakilerin hepsi', 'Hiçbiri, dosyalar aynı', 'On commit\'in hepsi'], 1, 'Her commit ebeveyninin hash\'ini içerir, değişiklik ileriye doğru yayılır. İlk üçü bundan etkilenmez.'],
+    ['Ortak atada ve senin dalında satır aynı, öteki dalda farklı. Üç yönlü merge ne yapar?', ['Conflict verir', 'Senin hâlini korur', 'Öteki dalın hâlini alır', 'Satırı siler'], 2, 'Değiştiren tek taraf o. Ortak ata olmasaydı Git bunu bilemezdi.']
   ],
   kartlar: [
     ['Paylaşılan bir dalı rebase edip force push yaparsan ekip arkadaşının deposunda ne bozulur?', 'Onun commit\'leri terk ettiğin eski commit\'lerin üstündedir. Merge ile pull ederse aynı değişiklik iki farklı hash\'le tarihe girer; push\'larsa eski commit\'ler herkese geri döner.'],
     ['Değişiklik ve mesaj aynı kaldığı hâlde rebase neden farklı hash üretir?', 'Çünkü hash\'e ebeveyn commit de girer ve rebase ebeveyni değiştirir. Commit taşınmaz, kopyası yazılır.'],
     ['Git\'te dal açmak neden bedavadır?', 'Dal, tek bir commit hash\'i tutan bir dosyadır. Dosyalar kopyalanmaz; geçmişe ebeveyn zinciriyle ulaşılır.'],
     ['Üç yönlü merge neden ortak ataya ihtiyaç duyar?', 'İki uç farklıysa hangisinin değiştiğini ancak önceki hâle bakarak anlayabilir.'],
-    ['<code>git status</code> "up to date" diyor ama sunucuda yeni commit var. Nasıl olur?', 'Karşılaştırma <code>origin/main</code> yer imiyle yapılır. O da yalnızca fetch, pull ya da push sırasında güncellenir.']
+    ['<code>git status</code> "up to date" diyor ama sunucuda yeni commit var. Nasıl olur?', 'Karşılaştırma <code>origin/main</code> yer imiyle yapılır. O da yalnızca fetch, pull ya da push sırasında güncellenir.'],
+    ['Her commit tam bir fotoğrafsa depo neden hızla şişmez?', 'Tree yalnızca blob hash\'lerini tutar. Değişmeyen dosya için eski blob yeniden gösterilir, içerik bir daha saklanmaz.'],
+    ['Rebase sırasındaki conflict\'te HEAD tarafında neden kendi değişikliğin değil, karşı dalınki görünür?', 'Rebase önce hedef dalın ucuna geçer, sonra senin commit\'lerini oraya uygular. O an HEAD hedef daldadır.']
   ]
 });
 </script></body></html>

@@ -4,6 +4,8 @@ Java ve Spring ile backend yol haritasını (`yol-haritasi.md`) günlük ders sa
 
 Repo sahibi son sınıf bilgisayar mühendisliği öğrencisi; Java sözdizimini biliyor, konuların çoğuyla ilk kez karşılaşıyor. Uzun kaynakları baştan sona okumaya vakti yok. Ders sayfası o okumanın yerini tutar, **deneylerin yerini tutmaz**: amaç okumayı kısaltıp zamanı deneye ve hatırlamaya kaydırmak.
 
+Hız ve derinlik birlikte istenir. Kısaltılan şey tekrar, dolgu ve o gün gerekmeyen konulardır; **mekanizma, kanıt ve sınır durumları kısaltılmaz**. Özet çıkarma, anlat. Ayrıntısı `/ders` adımlarındaki "Derinlik standardı" bölümünde.
+
 ## Günlük iş
 
 Kullanıcı Claude Duet'in verdiği günlük planı yapıştırır ve `/ders` der. Adımlar `.claude/skills/ders/SKILL.md` dosyasında. Ders istenip `/ders` yazılmadıysa da o adımları izle.
