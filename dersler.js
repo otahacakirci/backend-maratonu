@@ -1,0 +1,18 @@
+// Ana sayfanın okuduğu kayıt. Yeni ders, DERSLER dizisinin SONUNA eklenir.
+window.MODULLER = [
+  { kod: 'M0', ad: 'Araçlar', hafta: 1, sure: 1 },
+  { kod: 'M1', ad: 'Java dili', hafta: 2, sure: 4 },
+  { kod: 'M2', ad: 'Test temelleri', hafta: 6, sure: 1 },
+  { kod: 'M3', ad: 'JVM çalışma zamanı', hafta: 7, sure: 2 },
+  { kod: 'M4', ad: 'Eşzamanlılık', hafta: 9, sure: 3 },
+  { kod: 'M5', ad: 'Ağ, HTTP, API tasarımı', hafta: 12, sure: 2 },
+  { kod: 'KA', ad: 'Kontrol noktası A', hafta: 14, sure: 1 },
+  { kod: 'M6', ad: 'Spring Core, Boot, MVC', hafta: 15, sure: 4 },
+  { kod: 'M7', ad: "Veri ve transaction'lar", hafta: 19, sure: 4 },
+  { kod: 'M8', ad: 'Test stratejisi', hafta: 23, sure: 1 },
+  { kod: 'M9', ad: 'Güvenlik ve production', hafta: 24, sure: 2 },
+  { kod: 'KB', ad: 'Kontrol noktası B', hafta: 26, sure: 1 }
+];
+window.DERSLER = [
+  { id: 'm0-01-git-temelleri-ve-dallar', modul: 'M0', ad: 'Git temelleri, dallar ve rebase', ozet: 'Dal neden ucuz bir işaretçi, rebase neden yeni commit üretir, paylaşılan dalda ne bozulur', kaynak: 'Pro Git, Böl. 2 ve 3', dakika: 70, tarih: '2026-12-16' }
+];

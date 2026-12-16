@@ -1,0 +1,19 @@
+# Telifli kaynaklar repoya girmez
+kaynaklar/*
+!kaynaklar/BENI-OKU.md
+*.pdf
+*.epub
+
+# Kişisel ayarlar
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Java ve IDE
+target/
+*.class
+.idea/
+*.iml
+.vscode/
+
+.DS_Store
+__pycache__/
