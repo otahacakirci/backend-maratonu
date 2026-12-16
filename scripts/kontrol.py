@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parent.parent
-GEREKEN = ["test-alani", "kart-alani", "olcut-alani", "test", "kartlar", "bitis", "atlanan", "vakalar"]
+GEREKEN = ["soru", "soru-karsilastir", "test-alani", "kart-alani", "olcut-alani", "test", "kartlar", "bitis", "atlanan", "vakalar"]
 BOS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 YASAK_UZANTI = {".pdf", ".epub", ".mobi", ".azw3"}
 hata, uyari = [], []
@@ -20,14 +20,22 @@ hata, uyari = [], []
 
 # Betikleri çalıştırmadan ayrıştırır, DERS({...}) verisinin tutarlılığına bakar.
 JS = r"""
-const fs = require('fs'), [tur, yol] = process.argv.slice(1), metin = fs.readFileSync(yol, 'utf8'), sorun = [];
+const fs = require('fs'), path = require('path'), [tur, yol] = process.argv.slice(1), metin = fs.readFileSync(yol, 'utf8'), sorun = [];
 const betikler = tur === 'js' ? [metin] : [...metin.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 for (const b of betikler) {
   try { new Function(b); } catch (e) { sorun.push('JavaScript hatası: ' + e.message + " (metindeki kesme işaretlerine bak)"); continue; }
   const i = b.lastIndexOf('\nDERS({'); if (i < 0) continue;
   let d; try { new Function('DERS', b.slice(i))(x => d = x); } catch (e) { sorun.push('DERS verisi okunamadı: ' + e.message); continue; }
-  (d.test || []).forEach(([s, o, n, a], k) => { if (!Array.isArray(o) || !o[n] || !a) sorun.push(`testin ${k + 1}. sorusunda şık, doğru indeks ya da açıklama eksik`); });
-  const yer = (d.test || []).map(t => t[2]); if (yer.length > 4 && new Set(yer).size < 2) sorun.push('testte doğru şık hep aynı yerde');
+  for (const [ad, sorular] of [['testin', d.test || []], ['ısınmanın', d.isinma || []]]) {
+    sorular.forEach(([s, o, n, a, kaynak], k) => {
+      if (!Array.isArray(o) || !o[n] || !a) sorun.push(`${ad} ${k + 1}. sorusunda şık, doğru indeks ya da açıklama eksik`);
+      if (ad === 'ısınmanın' && (!kaynak || !fs.existsSync(path.join(path.dirname(yol), '..', kaynak, 'index.html')))) sorun.push(`${ad} ${k + 1}. sorusunun kaynak dersi yok ya da bulunamadı: ${kaynak}`);
+    });
+    // Şıklar ekranda karıştırılır, ama uzunluk yine ipucu verir: doğru şık çoğunlukla en uzun olmasın.
+    const boy = x => x.replace(/<[^>]+>/g, '').length;
+    const uzun = sorular.filter(([, o, n]) => Array.isArray(o) && o.every((x, j) => j === n || boy(x) < boy(o[n]))).length;
+    if (sorular.length >= 5 && uzun / sorular.length > 0.4) sorun.push(`${ad} ${sorular.length} sorusunun ${uzun} tanesinde doğru şık en uzun şık. Çeldiricileri uzat`);
+  }
   for (const ad of ['olcutler', 'test', 'kartlar']) if (!(d[ad] || []).length) sorun.push(ad + ' boş');
 }
 console.log(sorun.join('\n'));
@@ -93,9 +101,21 @@ def sayfa_denetle(yol, ders_mi):
     for i in GEREKEN:
         if i not in s.idler:
             hata.append(f"{ad}: id='{i}' bölümü eksik")
-    if f"id: '{yol.parent.name}'" not in metin:
-        hata.append(f"{ad}: DERS({{ id }}) klasör adıyla aynı değil")
+    if ilk_ders_degil(yol.parent.name) and 'id="isinma-alani"' not in metin:
+        uyari.append(f"{ad}: ısınma bölümü yok. İlk ders dışında önceki derslerden aralıklı sorular beklenir")
+    if not yol.parent.name.startswith("m0-") and 'class="kutu gorev"' not in metin:
+        uyari.append(f"{ad}: 'Kendin yaz' görevi yok. M0 dışında her derste 1-3 görev beklenir")
+    veri = yol.parent / "veri.js"
+    if not veri.exists() or 'src="veri.js"' not in metin:
+        hata.append(f"{ad}: ders verisi veri.js dosyasında olmalı ve sayfa onu yüklemeli (şablon: sablon-veri.js)")
+    elif f"id: '{yol.parent.name}'" not in veri.read_text(encoding="utf-8"):
+        hata.append(f"{veri.relative_to(KOK)}: DERS({{ id }}) klasör adıyla aynı değil")
     derinlik_denetle(ad, metin, s.kelime)
+
+
+def ilk_ders_degil(ders_id):
+    kayit = re.findall(r"\{\s*id:\s*'([^']+)'", (KOK / "dersler.js").read_text(encoding="utf-8"))
+    return ders_id in kayit and kayit.index(ders_id) > 0
 
 
 def derinlik_denetle(ad, metin, kelime):
@@ -136,10 +156,18 @@ def main():
     for p in sorted((KOK / "dersler").glob("*/index.html")):
         sayfa_denetle(p, True)
         js_denetle(p, "html")
+        if (p.parent / "veri.js").exists():
+            js_denetle(p.parent / "veri.js", "js")
+    for p in ("tekrar.html",):
+        if (KOK / p).exists():
+            sayfa_denetle(KOK / p, False)
+            js_denetle(KOK / p, "html")
 
     git = subprocess.run(["git", "ls-files", "-z"], cwd=KOK, capture_output=True, text=True, encoding="utf-8")
     for f in filter(None, git.stdout.split("\0")):
         p = Path(f)
+        if p.parts[0] == "ilerleme":
+            hata.append(f"{f}: kişisel ilerleme dosyası Git'e girmiş. Çıkar: git rm --cached \"{f}\"")
         if p.suffix.lower() in YASAK_UZANTI or (p.parts[0] == "kaynaklar" and p.name != "BENI-OKU.md"):
             hata.append(f"{f}: kaynak dosyası Git'e girmiş. Çıkar: git rm --cached \"{f}\"")
     if "KULLANICI_ADIN" in (KOK / "README.md").read_text(encoding="utf-8"):

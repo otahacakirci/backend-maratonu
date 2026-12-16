@@ -4,6 +4,9 @@ kaynaklar/*
 *.pdf
 *.epub
 
+# Kişisel ilerleme: tekrar takvimi yalnızca bu makinede kalır
+ilerleme/
+
 # Kişisel ayarlar
 .claude/settings.local.json
 CLAUDE.local.md
